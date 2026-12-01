@@ -38,10 +38,9 @@ public final class BattleViewController {
     @FXML private HBox actionMenu;
     @FXML private Button fight, guard, item, pray;
 
-    // Player's health
+    // Player's health bar
     @FXML private HBox hpBox;
-    @FXML private Label hpDisplay;
-    @FXML private Rectangle hpBar;
+    @FXML private HealthBar healthBar;
 
     public void initBattle(BattleEncounter encounter) {
         this.encounter = encounter;
@@ -53,6 +52,10 @@ public final class BattleViewController {
         enemyView.setImage(scaledEnemy);
         enemyView.setFitWidth(scaledEnemy.getWidth());
         enemyView.setFitHeight(scaledEnemy.getHeight());
+
+        // Setup player health bar
+        Player player = encounter.getPlayer();
+        healthBar.setMaxHp(player.getMaxHp());
 
         battleText.setText("");
     }
@@ -69,8 +72,7 @@ public final class BattleViewController {
 
         // Update player health bar
         Player player = encounter.getPlayer();
-        hpDisplay.setText("HP (" + player.getHp() + "/" + player.getMaxHp() + ")");
-        hpBar.setWidth(player.getHp() * 5);
+        healthBar.update(player.getHp());
     }
 
     @FXML
@@ -93,8 +95,6 @@ public final class BattleViewController {
         view.setPrefSize(Config.NATIVE_WIDTH, Config.NATIVE_HEIGHT);
         view.setMinSize(Config.NATIVE_WIDTH, Config.NATIVE_HEIGHT);
         view.setMaxSize(Config.NATIVE_WIDTH, Config.NATIVE_HEIGHT);
-
-        hpBar.heightProperty().bind(hpDisplay.heightProperty());
 
         // Adjust margins/padding for some nodes
         StackPane.setMargin(enemyView, new Insets(0, 0, (Config.TILE_SIZE * 3), 0));

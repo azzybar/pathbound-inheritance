@@ -27,21 +27,6 @@
     -fx-text-fill: red;
 }
 
-.hp-box {
-    -fx-spacing: 15px;
-}
-
-.hp-display {
-    -fx-pref-height: 22px;
-    -fx-min-height: 22px;
-    -fx-max-height: 22px;
-    -fx-font-size: 12.5px;
-}
-
-.hp-bar {
-    -fx-fill: white;
-}
-
 .action-button {
     -fx-pref-width: 120px;
     -fx-pref-height: 47px;
@@ -75,6 +60,10 @@
     -fx-border-color: white;
 }
 
+#center {
+-fx-background-color: transparent;
+}
+
 #battle-text {
     -fx-pref-width: 540px;
     -fx-pref-height: 100px;
@@ -85,12 +74,31 @@
     -fx-border-color: white;
 }
 
-#center {
-    -fx-background-color: transparent;
-}
-
 #battle-gui {
     -fx-spacing: 15px;
+}
+
+#hp-box {
+    -fx-spacing: 15px;
+}
+
+#hp-display {
+    -fx-pref-height: 22px;
+    -fx-min-height: 22px;
+    -fx-max-height: 22px;
+    -fx-font-size: 12.5px;
+}
+
+#health-bar {
+    -fx-alignment: center-left;
+}
+
+#max-hp {
+    -fx-fill: gray;
+}
+
+#current-hp {
+    -fx-fill: green;
 }
 
 #action-menu {

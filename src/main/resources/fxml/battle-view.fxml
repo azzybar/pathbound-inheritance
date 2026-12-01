@@ -9,6 +9,7 @@
 <?import javafx.scene.paint.Color?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.geometry.Insets?>
+<?import dev.azzybar.pathbound.ui.HealthBar?>
 
 <StackPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml/1" fx:controller="dev.azzybar.pathbound.ui.BattleViewController"
            fx:id="view" >
@@ -22,8 +23,21 @@
     <bottom>
       <VBox id="battle-gui" >
         <HBox fx:id="hpBox" styleClass="hp-box" >
-          <Label fx:id="hpDisplay" styleClass="hp-display" />
-          <Rectangle fx:id="hpBar" styleClass="hp-bar" />
+          <HealthBar fx:id="healthBar" />
+          <!--<VBox>
+            <Label fx:id="playerHpDisplay" styleClass="hp-display" />
+            <StackPane styleClass="health-bar" >
+              <Rectangle fx:id="playerMaxHp" styleClass="max-hp" />
+              <Rectangle fx:id="playerCurrentHp" id="player-current-hp" />
+            </StackPane>
+          </VBox>
+          <VBox>
+            <Label fx:id="enemyHpDisplay" styleClass="hp-display" />
+            <StackPane styleClass="health-bar" >
+              <Rectangle fx:id="enemyMaxHp" styleClass="max-hp" />
+              <Rectangle fx:id="enemyCurrentHp" styleClass="enemy-current-hp" />
+            </StackPane>
+          </VBox>-->
         </HBox>
         <HBox fx:id="actionMenu" id="action-menu" >
           <Button fx:id="fight" styleClass="action-button" text="FIGHT" onAction="#onFightAction" disable="true" />

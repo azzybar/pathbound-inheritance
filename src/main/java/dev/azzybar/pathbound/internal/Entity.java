@@ -7,12 +7,13 @@ package dev.azzybar.pathbound.internal;
 // meant to be a blueprint for Player and Enemy and both
 // need to override the takeTurn() method.
 import javafx.scene.image.Image;
+
 public abstract class Entity {
     // Sprite
     protected Sprite sprite;
     
     // Health
-    private int maxHp;
+    private final int maxHp;
     private int hp;
     
     // Each armor piece's own values accumulates to the player's
