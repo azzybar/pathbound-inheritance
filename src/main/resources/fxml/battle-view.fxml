@@ -19,9 +19,7 @@
     </center>
     <bottom>
       <VBox id="battle-gui" >
-        <HBox fx:id="hpBox" styleClass="hp-box" >
-          <HealthBar fx:id="healthBar" />
-        </HBox>
+        <HealthBar fx:id="healthBar" />
         <HBox fx:id="actionMenu" id="action-menu" >
           <Button fx:id="fight" styleClass="action-button" text="FIGHT" onAction="#onFightAction" disable="true" />
           <Button fx:id="guard" styleClass="action-button" text="GUARD" onAction="#onGuardAction" disable="true" />

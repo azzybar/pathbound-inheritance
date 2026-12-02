@@ -34,7 +34,6 @@ public final class BattleViewController {
     @FXML private Button fight, guard, item, pray;
 
     // Player's health bar
-    @FXML private HBox hpBox;
     @FXML private HealthBar healthBar;
 
     public BattleViewController(BattleEncounter encounter) {
@@ -91,7 +90,7 @@ public final class BattleViewController {
 
         // Adjust margins/padding for some nodes
         StackPane.setMargin(enemyView, new Insets(0, 0, (Config.TILE_SIZE * 3), 0));
-        VBox.setMargin(hpBox, new Insets(Config.TILE_SIZE / 2.0, 0, 0, 50));
+        VBox.setMargin(healthBar, new Insets(Config.TILE_SIZE / 2.0, 0, 0, 50));
         actionMenu.setPadding(new Insets(0, 0, Config.TILE_SIZE, 0));
 
         // Offset enemy view to keep pixels sharp
