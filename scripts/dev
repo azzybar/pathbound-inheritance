@@ -1,0 +1,182 @@
+#!/usr/bin/env bash
+
+# Sets up to fail fast and resets path
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# General initial project summary
+NAME="Azrael Baram"
+USER="azzybar"
+YEAR="2026"
+PROJECT="Pathbound: Inheritance"
+DESCRIPTION="Pathbound: Inheritance - Originally a high school project made under 2 weeks"
+
+# Both part of summary and used in build steps
+APP_NAME="pathbound"
+VERSION="0.2.4"
+
+# Dynamic directories
+BUILD_DIR="build"
+DIST_DIR="${BUILD_DIR}/dist"
+APP_IMAGE_DIR="${DIST_DIR}/app-image"
+APP_IMAGE_BIN="${APP_IMAGE_DIR}/${APP_NAME}/bin/${APP_NAME}"
+
+cleanup() {
+    echo "Cleaning build artifacts (preserving JRE)..."
+    local dirs=("build/classes" "build/jar" "build/input" "build/dist" "build/dist/archives")
+
+    # Cycles through and recreates each directory
+    for dir in "${dirs[@]}"; do
+        if [[ -d "${dir}" ]]; then
+            rm -rf "${dir}"
+            mkdir -p "${dir}"
+        else
+            mkdir -p "${dir}"
+        fi
+    done
+    echo "Done."
+}
+
+clean_jre() {
+    # Specifically deletes the JRE but doesn't remake the directory
+    local runtime_dir="${BUILD_DIR}/runtime"
+    echo "Removing custom JRE..."
+    if [[ -d "${runtime_dir}" ]]; then
+        rm -rf "${runtime_dir}"
+    fi
+    echo "Done."
+}
+
+build() {
+    # Always clears output directories to avoid collisions
+    cleanup
+    echo "Building ${PROJECT} (v${VERSION})..."
+
+    # Needed when creating the archive file
+    local os="linux"
+    local arch="x64"
+
+    # Metadata used and artifacts created
+    local java_version="25"
+    local main_module="dev.azzybar.pathbound"
+    local main_class="${main_module}.Main"
+    local archive_name="pathbound-inheritance-${VERSION}"
+
+    # Used in most steps of the build process
+    local src_dir="src/main"
+    local resources_dir="${src_dir}/resources"
+    local assets_dir="assets"
+    local classes_dir="${BUILD_DIR}/classes"
+    local jar_dir="${BUILD_DIR}/jar"
+    local input_dir="${BUILD_DIR}/input"
+    local runtime_dir="${BUILD_DIR}/runtime"
+    local archives_dir="${DIST_DIR}/archives"
+
+    # Specific flags for jlink and jpackage
+    local app_dir='-Dapp.dir=$APPDIR'
+    local native_access='--enable-native-access=javafx.graphics'
+    local javafx_modules='javafx.controls,javafx.fxml'
+
+    # Miscellaneous content
+    local icon="${classes_dir}/styles/icons/icon.png"
+    local licenses="LICENSE,NOTICE,legal"
+
+    # Path to third party libraries
+    local javafx_sdk="lib/javafx/sdk"
+    local javafx_jmods="lib/javafx/jmods"
+
+    # Creates .class files and copies embedded resources
+    javac --release "${java_version}" \
+        --module-path "${javafx_sdk}" \
+        -d "${classes_dir}" \
+        $(find "${src_dir}" -name "*.java")
+    cp -r "${resources_dir}/"* "${classes_dir}/"
+
+    # Creates modular jar containing application and embedded resources
+    jar --create \
+        --file "${jar_dir}/${archive_name}.jar" \
+        --module-version "${VERSION}" \
+        --main-class "${main_class}" \
+        -C "${classes_dir}" .
+
+    # In case a change requires a new JRE, create one
+    if [[ ! -d "${runtime_dir}" ]]; then
+        jlink --module-path "${JAVA_HOME}/jmods:${javafx_jmods}" \
+            --add-modules "${javafx_modules}" \
+            --no-header-files \
+            --no-man-pages \
+            --strip-debug \
+            --output "${runtime_dir}"
+    fi
+
+    # Copies remaining assets and creates the app image
+    cp -r "${assets_dir}/"* "${input_dir}/"
+    jpackage \
+    --type app-image \
+    --name "${APP_NAME}" \
+    --app-version "${VERSION}" \
+    --vendor "${USER}" \
+    --description "${DESCRIPTION}" \
+    --copyright "Copyright ${YEAR} ${NAME} (${USER})" \
+    --icon "${icon}" \
+    --input "${input_dir}" \
+    --app-content ${licenses} \
+    --runtime-image "${runtime_dir}" \
+    --module-path "${jar_dir}" \
+    --module "${main_module}/${main_class}" \
+    --java-options "${app_dir}" \
+    --java-options "${native_access}" \
+    --dest "${APP_IMAGE_DIR}"
+
+    # Makes an archive containing the app image for distribution
+    tar -czf "${archives_dir}/${archive_name}-${os}-${arch}.tar.gz" -C "${APP_IMAGE_DIR}" "${APP_NAME}"
+
+    echo "Done."
+}
+
+run() {
+    echo "Running ${PROJECT} (v${VERSION})..."
+    "${APP_IMAGE_BIN}" "${@}"
+    echo "Done."
+}
+
+# Start interactive prompt in case no arguments passed
+if [[ -z "${1:-}" ]]; then
+    echo "1) build      Build app image (runs cleanup automatically)"
+    echo "2) run        Launch app image"
+    echo "3) build-run  Build and launch app image"
+    echo "4) cleanup    Remove build artifacts (preserves JRE)"
+    echo "5) clean-jre  Remove custom JRE"
+    echo "6) purge      Remove build artifacts and JRE"
+    read -rp "Choice [1-6|name]: " action
+else
+    action="${1}"
+fi
+
+# Execute the chosen action
+case "${action}" in
+    1|build|b)
+        build
+        ;;
+    2|run|r)
+        run
+        ;;
+    3|build-run|br)
+        build
+        run
+        ;;
+    4|cleanup|clean|c)
+        cleanup
+        ;;
+    5|clean-jre|jre)
+        clean_jre
+        ;;
+    6|purge|p)
+        cleanup
+        clean_jre
+        ;;
+    *)
+        echo "Usage: ${0} [build|run|build-run|cleanup|clean-jre|purge]"
+        exit 1
+        ;;
+esac
