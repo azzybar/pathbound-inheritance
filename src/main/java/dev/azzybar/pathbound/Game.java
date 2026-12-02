@@ -10,6 +10,7 @@ import dev.azzybar.pathbound.internal.Enemy;
 import dev.azzybar.pathbound.internal.Chest;
 import dev.azzybar.pathbound.ui.Views;
 import dev.azzybar.pathbound.ui.BattleViewController;
+import dev.azzybar.pathbound.ui.GameOverController;
 import dev.azzybar.pathbound.ui.ChestPopupController;
 import dev.azzybar.pathbound.item.ItemRegistry;
 
@@ -17,19 +18,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Group;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
-import javafx.scene.text.Text;
-import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyEvent;
-
-import javafx.scene.effect.ColorAdjust;
-import javafx.animation.Interpolator;
-import javafx.animation.SequentialTransition;
-import javafx.animation.PauseTransition;
-import javafx.animation.FadeTransition;
-import javafx.animation.Timeline;
-import javafx.animation.KeyValue;
-import javafx.animation.KeyFrame;
-import javafx.util.Duration;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -191,46 +180,15 @@ final class Game {
             world.setVisible(true);
             System.out.println("\u001B[36mSuccessfully switched to map\u001B[0m");
         } else {
-            gameOver();
+            try {
+                // Switches to the death screen animation
+                Views.View<GameOverController> view = Views.load(Views.GAME_OVER, _ -> new GameOverController(player));
+                viewport.getChildren().add(view.root());
+                view.controller().play();
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
         }
-    }
-
-    // Switches to death screen
-    private void gameOver() {
-        ImageView playerView = Images.createScaledView(player.getSprite().getImage(), 5);
-        Text deathText = new Text("You have succumbed to death.");
-        deathText.setId("death-text");
-
-        // Creates and adds to viewport
-        Pane deathScreen = new StackPane(playerView, deathText);
-        deathScreen.setId("death-screen");
-        viewport.getChildren().add(deathScreen);
-
-        // Slowly grays the player's sprite
-        ColorAdjust grayscale = new ColorAdjust();
-        grayscale.setSaturation(0);
-        playerView.setEffect(grayscale);
-
-        // Creates timeline
-        KeyValue grayValue = new KeyValue(grayscale.saturationProperty(), -1.0);
-        KeyFrame grayFrame = new KeyFrame(Duration.seconds(4), grayValue);
-        Timeline grayTimeline = new Timeline(grayFrame);
-
-        // Makes the text red and opaque
-        FadeTransition fadeText = new FadeTransition(Duration.seconds(5), deathText);
-        fadeText.setFromValue(0);
-        fadeText.setToValue(1);
-        fadeText.setInterpolator(Interpolator.LINEAR);
-
-        // Creates a sequence to play
-        SequentialTransition sequence = new SequentialTransition(
-            new PauseTransition(Duration.seconds(1)),
-            grayTimeline,
-            new PauseTransition(Duration.seconds(1)),
-            fadeText
-        );
-
-        sequence.play();
     }
 
     // Getters

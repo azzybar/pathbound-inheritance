@@ -17,6 +17,7 @@ public final class Views {
     // Holds all fxml file paths
     public static final String CHEST_POPUP = "/fxml/chest-popup.fxml";
     public static final String BATTLE_VIEW = "/fxml/battle-view.fxml";
+    public static final String GAME_OVER = "/fxml/game-over.fxml";
 
     // Stores both the loaded parent and controller
     public record View<T>(Parent root, T controller) {}
