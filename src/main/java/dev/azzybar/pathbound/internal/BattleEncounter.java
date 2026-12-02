@@ -48,21 +48,12 @@ public class BattleEncounter {
         pause.setOnFinished(event -> {
             if (turnOrder == 0) {
                 onUIUpdate.accept("Your turn.", false);
-                handlePlayerTurn();
             } else {
                 onUIUpdate.accept("Enemy's turn.", true);
                 handleEnemyTurn();
             } 
         });
         pause.play();
-    }
-    
-    private void handlePlayerTurn() {
-        // Checks entities' health
-        if (player.getHp() <= 0 || enemy.getHp() <= 0) {
-            end();
-            return;
-        }
     }
     
     // Handles battle action
@@ -118,7 +109,6 @@ public class BattleEncounter {
             System.out.println("\u001B[36mSwitching to player\u001B[0m");
             turnOrder = 0;
             onUIUpdate.accept("Your turn.", false);
-            handlePlayerTurn();
         });
         pause.play();
     }
@@ -127,6 +117,10 @@ public class BattleEncounter {
     private void end() {
         // Checks who died
         if (enemy.getHp() == 0) {
+            // Visual for the player
+            onUIUpdate.accept("You have killed the " + enemy.getName(), false);
+
+            // Prints to console and updates enemy
             System.out.println("Player has defeated " + enemy.getName());
             enemy.kill();
             
@@ -135,8 +129,17 @@ public class BattleEncounter {
             
             // Switches back to map
             System.out.println("Switching back to map");
+        } else {
+            // Visual for the player
+            onUIUpdate.accept("...", false);
         }
-        onBattleEnd.run();
+
+        // Waits a bit
+        PauseTransition pause = new PauseTransition(Duration.seconds(2));
+        pause.setOnFinished(e -> {
+            onBattleEnd.run();
+        });
+        pause.play();
     }
 
     public void setOnUIUpdate(BiConsumer<String, Boolean> onUIUpdate) {
