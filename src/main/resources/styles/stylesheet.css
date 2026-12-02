@@ -112,6 +112,7 @@
 
 #death-screen {
     -fx-background-color: black;
+    -fx-alignment: center;
 }
 
 #death-text {

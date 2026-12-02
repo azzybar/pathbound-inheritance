@@ -12,8 +12,8 @@ import javafx.scene.Scene;
 import javafx.scene.Group;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
-import javafx.scene.Cursor;
 import javafx.scene.paint.Color;
+import javafx.scene.Cursor;
 
 // For dynamic window scaling via integer scaling
 import javafx.beans.binding.Bindings;
@@ -21,44 +21,76 @@ import javafx.beans.binding.NumberBinding;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 
-// Used for initial loading embedded resources
+// Used for initial loading of embedded resources
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Objects;
 
 public final class Main extends Application {
+    // Allows for starting new games
+    private Scene scene;
+    private Group scaledView;
+    private Pane viewport;
+
     @Override
     public void start(Stage stage) throws IOException {
-        // Create the game
-        Game game = new Game();
-        Pane viewport = game.getViewport();
-
-        // Wrap the game root inside a group
-        Group scaledView = new Group(viewport);
+        // Will hold the game viewport to enable scaling
+        this.scaledView = new Group();
         Pane root = new StackPane(scaledView);
 
         // Creates scene starting at x1.5 scale (960x720)
-        Scene scene = new Scene(
+        this.scene = new Scene(
             root,
             Config.DEFAULT_WIDTH,
             Config.DEFAULT_HEIGHT,
             Color.BLACK);
-        scene.setCursor(Cursor.NONE);
-        scene.getStylesheets().add(Config.CSS_PATH);
-        scene.setOnKeyPressed(game::handleKeyPress);
+        this.scene.getStylesheets().add(Config.CSS_PATH);
 
         // Sets stage and title
         stage.setTitle(Config.TITLE);
-        stage.setScene(scene);
+        stage.setScene(this.scene);
         String iconPath = "/styles/icons/icon.png";
         try (InputStream is = Main.class.getResourceAsStream(iconPath)) {
             Objects.requireNonNull(is, "Image InputStream cannot be null");
             stage.getIcons().add(Images.load(is));
         }
+
+        // Creates and starts game
+        startNewGame();
         stage.show();
 
+        // Run whenever stage or scene changes
+        ChangeListener<Number> borderListener = getBorderListener(stage);
+        stage.heightProperty().addListener(borderListener);
+        this.scene.heightProperty().addListener(borderListener);
+    }
+
+    public static void main(String[] args) {
+        launch(args);
+    }
+
+    // Creates a new game and switches scenes
+    public void startNewGame() {
+        try {
+            // Creates a game instance
+            Game game = new Game(this::startNewGame);
+            this.viewport = game.getViewport();
+
+            // Replaces any existing game with new one
+            scaledView.getChildren().setAll(this.viewport);
+
+            // Set event handler and hide mouse
+            scene.setCursor(Cursor.NONE);
+            scene.setOnKeyPressed(game::handleKeyPress);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    // Returns a change listener for the window size
+    private ChangeListener<Number> getBorderListener(Stage stage) {
         // Waits to set constraints on stage size and adds bindings
-        ChangeListener<Number> borderListener = new ChangeListener<Number>() {
+        return new ChangeListener<Number>() {
             private boolean initialized = false;
             private double borderWidth;
             private double borderHeight;
@@ -111,13 +143,5 @@ public final class Main extends Application {
                 }
             }
         };
-
-        // Run whenever stage or scene changes
-        stage.heightProperty().addListener(borderListener);
-        scene.heightProperty().addListener(borderListener);
-    }
-
-    public static void main(String[] args) {
-        launch(args);
     }
 }

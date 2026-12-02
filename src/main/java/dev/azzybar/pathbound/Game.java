@@ -27,6 +27,7 @@ import java.nio.file.Path;
 import java.util.Objects;
 
 final class Game {
+    private final Runnable onNewGame;
     private final Pane viewport;
     private final Pane overworldSet;
     private final Group world;
@@ -34,7 +35,7 @@ final class Game {
     private final Player player;
     private final ChestPopupController chestPopup;
 
-    Game() throws IOException {
+    Game(Runnable onNewGame) throws IOException {
         // Add items
         ItemRegistry.loadAll();
         this.map = new GameMap();
@@ -79,6 +80,9 @@ final class Game {
         this.viewport.setPrefSize(Config.NATIVE_WIDTH, Config.NATIVE_HEIGHT);
         this.viewport.setMinSize(Config.NATIVE_WIDTH, Config.NATIVE_HEIGHT);
         this.viewport.setMaxSize(Config.NATIVE_WIDTH, Config.NATIVE_HEIGHT);
+
+        // Functionality for gameovers
+        this.onNewGame = onNewGame;
     }
 
     // Handles player movement
@@ -182,7 +186,7 @@ final class Game {
         } else {
             try {
                 // Switches to the death screen animation
-                Views.View<GameOverController> view = Views.load(Views.GAME_OVER, _ -> new GameOverController(player));
+                Views.View<GameOverController> view = Views.load(Views.GAME_OVER, _ -> new GameOverController(player, onNewGame));
                 viewport.getChildren().add(view.root());
                 view.controller().play();
             } catch (IOException e) {

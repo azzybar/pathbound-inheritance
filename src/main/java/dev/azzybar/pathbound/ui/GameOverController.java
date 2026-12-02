@@ -7,6 +7,10 @@ import dev.azzybar.pathbound.internal.Player;
 
 // To use game-over.fxml
 import javafx.fxml.FXML;
+import javafx.application.Platform;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.control.Button;
 import javafx.scene.text.Text;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -19,8 +23,13 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.animation.KeyValue;
 import javafx.util.Duration;
+import javafx.geometry.Pos;
 
 public final class GameOverController {
+    // For restarting game
+    private final Runnable onNewGame;
+    @FXML private HBox options;
+
     // Text that shows
     @FXML private Text deathText;
 
@@ -29,8 +38,9 @@ public final class GameOverController {
     private final Player player;
 
     // Constructor to pass in the player
-    public GameOverController(Player player) {
+    public GameOverController(Player player, Runnable onNewGame) {
         this.player = player;
+        this.onNewGame = onNewGame;
     }
 
     // Used when player loses in a battle
@@ -62,11 +72,20 @@ public final class GameOverController {
     }
 
     @FXML
+    private void onNewGameAction() { onNewGame.run(); }
+
+    @FXML
+    private void onQuitAction() { Platform.exit(); }
+
+    @FXML
     public void initialize() {
         // Creates the scaled image
         Image scaledPlayer = Images.scale(player.getSprite().getImage(), 5);
         playerView.setImage(scaledPlayer);
         playerView.setFitWidth(scaledPlayer.getWidth());
         playerView.setFitHeight(scaledPlayer.getHeight());
+
+        // Position options at bottom
+        StackPane.setAlignment(options, Pos.BOTTOM_CENTER);
     }
 }
