@@ -17,8 +17,6 @@ import javafx.scene.control.Label;
 import javafx.event.ActionEvent;
 
 public final class ChestPopupController {
-    public static final String FXML_PATH = "/fxml/chest-popup.fxml";
-
     // Gets passed the specific chest and player
     private Player player;
     private Chest chest;
@@ -28,6 +26,11 @@ public final class ChestPopupController {
     @FXML private VBox popup;
     @FXML private Button take, swap, close;
     private Label[] lines;
+
+    // Constructor to just set player
+    public ChestPopupController(Player player) {
+        this.player = player;
+    }
 
     // Configures popup for specific chest
     public void show(Chest chest) {
@@ -148,7 +151,4 @@ public final class ChestPopupController {
 
     // Prevents player movement when visible
     public boolean isShowing() { return popup.isVisible(); }
-
-    // Sets player to avoid passing as argument
-    public void setPlayer(Player player) { this.player = player; }
 }

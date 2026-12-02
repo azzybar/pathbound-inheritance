@@ -11,21 +11,15 @@ import dev.azzybar.pathbound.internal.Enemy;
 // To use battle-view.fxml
 import javafx.fxml.FXML;
 import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
 import javafx.scene.layout.HBox;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.shape.Rectangle;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.geometry.Insets;
-import javafx.animation.PauseTransition;
 import javafx.beans.binding.Bindings;
-import javafx.util.Duration;
 
 public final class BattleViewController {
-    public static final String FXML_PATH = "/fxml/battle-view.fxml";
-
     // Information specific to current encounter
     private BattleEncounter encounter;
 
@@ -42,22 +36,9 @@ public final class BattleViewController {
     @FXML private HBox hpBox;
     @FXML private HealthBar healthBar;
 
-    public void initBattle(BattleEncounter encounter) {
+    public BattleViewController(BattleEncounter encounter) {
         this.encounter = encounter;
         encounter.setOnUIUpdate(this::updateGUI);
-
-        // Adds enemy image scaled up
-        Enemy enemy = encounter.getEnemy();
-        Image scaledEnemy = Images.scale(enemy.getSprite().getImage(), 5);
-        enemyView.setImage(scaledEnemy);
-        enemyView.setFitWidth(scaledEnemy.getWidth());
-        enemyView.setFitHeight(scaledEnemy.getHeight());
-
-        // Setup player health bar
-        Player player = encounter.getPlayer();
-        healthBar.setMaxHp(player.getMaxHp());
-
-        battleText.setText("");
     }
 
     private void updateGUI(String message, boolean disableButton) {
@@ -96,6 +77,17 @@ public final class BattleViewController {
         view.setMinSize(Config.NATIVE_WIDTH, Config.NATIVE_HEIGHT);
         view.setMaxSize(Config.NATIVE_WIDTH, Config.NATIVE_HEIGHT);
 
+        // Adds enemy image scaled up
+        Enemy enemy = encounter.getEnemy();
+        Image scaledEnemy = Images.scale(enemy.getSprite().getImage(), 5);
+        enemyView.setImage(scaledEnemy);
+        enemyView.setFitWidth(scaledEnemy.getWidth());
+        enemyView.setFitHeight(scaledEnemy.getHeight());
+
+        // Setup player health bar
+        Player player = encounter.getPlayer();
+        healthBar.setMaxHp(player.getMaxHp());
+
         // Adjust margins/padding for some nodes
         StackPane.setMargin(enemyView, new Insets(0, 0, (Config.TILE_SIZE * 3), 0));
         VBox.setMargin(hpBox, new Insets(Config.TILE_SIZE / 2.0, 0, 0, 50));
@@ -115,6 +107,7 @@ public final class BattleViewController {
             )
         );
 
+        battleText.setText("");
         System.out.println("\u001B[92mSuccessfully switched to battle scene\u001B[0m");
     }
 }

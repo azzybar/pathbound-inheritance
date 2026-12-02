@@ -8,6 +8,7 @@ import dev.azzybar.pathbound.internal.BattleEncounter;
 import dev.azzybar.pathbound.internal.Player;
 import dev.azzybar.pathbound.internal.Enemy;
 import dev.azzybar.pathbound.internal.Chest;
+import dev.azzybar.pathbound.ui.Views;
 import dev.azzybar.pathbound.ui.BattleViewController;
 import dev.azzybar.pathbound.ui.ChestPopupController;
 import dev.azzybar.pathbound.item.ItemRegistry;
@@ -61,29 +62,24 @@ final class Game {
         }
 
         // Wrap player and map in group and add to overworld
-        this.world = new Group(this.map.getView(),
-                               this.player.getSprite().getContainer());
+        this.world = new Group(this.map.getView(), this.player.getSprite().getContainer());
         this.overworldSet.getChildren().add(this.world);
 
         // Adds enemies
         for (Enemy enemy : this.map.getEnemies()) {
-            this.world.getChildren()
-                .add(enemy.getSprite().getContainer());
+            this.world.getChildren().add(enemy.getSprite().getContainer());
         }
 
         // Adds chests
         for (Chest chest : this.map.getChests()) {
-            this.world.getChildren()
-                .add(chest.getContainer());
+            this.world.getChildren().add(chest.getContainer());
         }
 
         // Creates and adds the chest popup
-        FXMLLoader chestLoader = new FXMLLoader(
-                                 Game.class.getResource(
-                                 ChestPopupController.FXML_PATH));
-        this.overworldSet.getChildren().add(chestLoader.load());
-        this.chestPopup = chestLoader.getController();
-        this.chestPopup.setPlayer(player);
+        Views.View<ChestPopupController> view = Views.load(Views.CHEST_POPUP,
+                                                           _ -> new ChestPopupController(player));
+        this.chestPopup = view.controller();
+        this.overworldSet.getChildren().add(view.root());
 
 
         // Wraps everything to be a fixed size
@@ -174,25 +170,16 @@ final class Game {
     // Create a battle encounter and switch to it
     private void startBattle(Enemy enemy) {
         world.setVisible(false);
-
         try {
             // Creates the battle encounter
-            BattleEncounter encounter = new BattleEncounter(player,
-                                                            enemy,
-                                                            () -> endBattle(enemy));
+            BattleEncounter encounter = new BattleEncounter(player, enemy, () -> endBattle(enemy));
+            viewport.getChildren()
+                    .add(Views.load(Views.BATTLE_VIEW, _ -> new BattleViewController(encounter)).root());
 
-            // Sets up the gui for battles
-            FXMLLoader battleLoader = new FXMLLoader(
-                                    Game.class.getResource(
-                                    BattleViewController.FXML_PATH));
-            viewport.getChildren().add(battleLoader.load());
-            BattleViewController controller = battleLoader.getController();
-
-            // Setup scene and start battle
-            controller.initBattle(encounter);
+            // Start battle
             encounter.start();
         } catch (IOException e) {
-            e.printStackTrace();
+            throw new RuntimeException(e);
         }
     }
 
