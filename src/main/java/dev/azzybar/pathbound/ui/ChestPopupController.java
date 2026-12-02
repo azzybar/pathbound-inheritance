@@ -41,11 +41,11 @@ public final class ChestPopupController {
         boolean itemConflict = false;
 
         // Set up popup before displaying
+        close.setVisible(true);
         if (chest.wasOpened()) {
             System.out.println("Chest was already opened");
             lines[0].setText("You already opened this chest");
             lines[0].setVisible(true);
-            close.setVisible(true);
         } else {
             // Finds which subclass the item is
             if (item instanceof Armor) {
@@ -97,7 +97,7 @@ public final class ChestPopupController {
             // Adds the appropriate button
             if (itemConflict) {
                 swap.setVisible(true);
-            } else {
+            } else if (!chest.wasOpened()) {
                 take.setVisible(true);
             }
         }
