@@ -15,15 +15,145 @@ DESCRIPTION="Pathbound: Inheritance - Originally a high school project made unde
 APP_NAME="pathbound"
 VERSION="0.3.0"
 
-# Dynamic directories
+# Used when testing locally and during packaging
+MAIN_MODULE="dev.azzybar.pathbound"
+MAIN_CLASS="${MAIN_MODULE}.Main"
+
+# Directories used throughout different steps
+ASSETS_DIR="assets"
 BUILD_DIR="build"
+CLASSES_DIR="${BUILD_DIR}/classes"
 DIST_DIR="${BUILD_DIR}/dist"
 APP_IMAGE_DIR="${DIST_DIR}/app-image"
 APP_IMAGE_BIN="${APP_IMAGE_DIR}/${APP_NAME}/bin/${APP_NAME}"
 
+# Path to third party libraries
+JAVAFX_SDK="lib/javafx/sdk"
+JAVAFX_JMODS="lib/javafx/jmods"
+
+compile() {
+    echo "Compiling ${PROJECT}..."
+
+    # Always clears output directories to avoid collisions
+    rm -rf "${CLASSES_DIR}"
+    mkdir -p "${CLASSES_DIR}"
+
+    # Specifies the minimum Java version required
+    local java_version="25"
+
+    # Directories needed only for the purpose of compiling
+    local src_dir="src/main"
+    local resources_dir="${src_dir}/resources"
+
+    # Creates .class files and copies embedded resources
+    javac --release "${java_version}" \
+        --module-path "${JAVAFX_SDK}" \
+        -d "${CLASSES_DIR}" \
+        $(find "${src_dir}" -name "*.java")
+    cp -r "${resources_dir}/"* "${CLASSES_DIR}/"
+}
+
+package() {
+    compile
+    echo "Packaging ${PROJECT} (v${VERSION})..."
+
+    # Needed when creating the archive file
+    local os="linux"
+    local arch="x64"
+
+    # Metadata used and artifacts created
+    local archive_name="pathbound-inheritance-${VERSION}"
+
+    # Used for different packaing stages
+    local jar_dir="${BUILD_DIR}/jar"
+    local input_dir="${BUILD_DIR}/input"
+    local runtime_dir="${BUILD_DIR}/runtime"
+    local archives_dir="${DIST_DIR}/archives"
+
+    # Specific flags for jlink and jpackage
+    local app_dir='-Dapp.dir=$APPDIR'
+    local native_access='--enable-native-access=javafx.graphics'
+    local javafx_modules='javafx.controls,javafx.fxml'
+
+    # Miscellaneous content
+    local icon="${CLASSES_DIR}/styles/icons/icon.png"
+    local licenses="LICENSE,NOTICE,legal"
+
+    # Clear out and remake build directories
+    rm -rf "${jar_dir}" "${input_dir}" "${DIST_DIR}"
+    mkdir -p "${jar_dir}" "${input_dir}" "${archives_dir}"
+
+    # Creates modular jar containing application and embedded resources
+    jar --create \
+        --file "${jar_dir}/${archive_name}.jar" \
+        --module-version "${VERSION}" \
+        --main-class "${MAIN_CLASS}" \
+        -C "${CLASSES_DIR}" .
+
+    # In case a change requires a new JRE, create one
+    if [[ ! -d "${runtime_dir}" ]]; then
+        jlink --module-path "${JAVA_HOME}/jmods:${JAVAFX_JMODS}" \
+            --add-modules "${javafx_modules}" \
+            --no-header-files \
+            --no-man-pages \
+            --strip-debug \
+            --output "${runtime_dir}"
+    fi
+
+    # Copies remaining assets and creates the app image
+    cp -r "${ASSETS_DIR}/"* "${input_dir}/"
+    jpackage \
+    --type app-image \
+    --name "${APP_NAME}" \
+    --app-version "${VERSION}" \
+    --vendor "${USER}" \
+    --description "${DESCRIPTION}" \
+    --copyright "Copyright ${YEAR} ${NAME} (${USER})" \
+    --icon "${icon}" \
+    --input "${input_dir}" \
+    --app-content ${licenses} \
+    --runtime-image "${runtime_dir}" \
+    --module-path "${jar_dir}" \
+    --module "${MAIN_MODULE}/${MAIN_CLASS}" \
+    --java-options "${app_dir}" \
+    --java-options "${native_access}" \
+    --dest "${APP_IMAGE_DIR}"
+
+    # Makes an archive containing the app image for distribution
+    tar -czf "${archives_dir}/${archive_name}-${os}-${arch}.tar.gz" -C "${APP_IMAGE_DIR}" "${APP_NAME}"
+
+    echo "Done. Launch with: ./${APP_IMAGE_BIN}"
+}
+
+run() {
+    # Check to make sure there are compiled files
+    if [[ ! -d "${CLASSES_DIR}" || -z "$(ls -A "${CLASSES_DIR}" 2>/dev/null)" ]]; then
+        echo "ERROR: Compiled classes not found. Run '${0} compile' first." >&2
+        exit 1
+    fi
+    echo "Running ${PROJECT} (dev)..."
+    java --module-path "${JAVAFX_SDK}:${CLASSES_DIR}" \
+         --enable-native-access=javafx.graphics \
+         -Dapp.dir="${ASSETS_DIR}" \
+         --module "${MAIN_MODULE}/${MAIN_CLASS}" \
+         "${@}"
+    echo "Done."
+}
+
+run-app() {
+    # Check if there is a valid app image to run
+    if [[ ! -x "${APP_IMAGE_BIN}" ]]; then
+        echo "ERROR: App-image not found. Run '${0} package' first." >&2
+        exit 1
+    fi
+    echo "Launching ${PROJECT} (v${VERSION})..."
+    "${APP_IMAGE_BIN}" "${@}"
+    echo "Done."
+}
+
 cleanup() {
     echo "Cleaning build artifacts (preserving JRE)..."
-    local dirs=("build/classes" "build/jar" "build/input" "build/dist" "build/dist/archives")
+    local dirs=("${CLASSES_DIR}" "${BUILD_DIR}/jar" "${BUILD_DIR}/input" "${DIST_DIR}")
 
     # Cycles through and recreates each directory
     for dir in "${dirs[@]}"; do
@@ -47,136 +177,52 @@ clean_jre() {
     echo "Done."
 }
 
-build() {
-    # Always clears output directories to avoid collisions
-    cleanup
-    echo "Building ${PROJECT} (v${VERSION})..."
-
-    # Needed when creating the archive file
-    local os="linux"
-    local arch="x64"
-
-    # Metadata used and artifacts created
-    local java_version="25"
-    local main_module="dev.azzybar.pathbound"
-    local main_class="${main_module}.Main"
-    local archive_name="pathbound-inheritance-${VERSION}"
-
-    # Used in most steps of the build process
-    local src_dir="src/main"
-    local resources_dir="${src_dir}/resources"
-    local assets_dir="assets"
-    local classes_dir="${BUILD_DIR}/classes"
-    local jar_dir="${BUILD_DIR}/jar"
-    local input_dir="${BUILD_DIR}/input"
-    local runtime_dir="${BUILD_DIR}/runtime"
-    local archives_dir="${DIST_DIR}/archives"
-
-    # Specific flags for jlink and jpackage
-    local app_dir='-Dapp.dir=$APPDIR'
-    local native_access='--enable-native-access=javafx.graphics'
-    local javafx_modules='javafx.controls,javafx.fxml'
-
-    # Miscellaneous content
-    local icon="${classes_dir}/styles/icons/icon.png"
-    local licenses="LICENSE,NOTICE,legal"
-
-    # Path to third party libraries
-    local javafx_sdk="lib/javafx/sdk"
-    local javafx_jmods="lib/javafx/jmods"
-
-    # Creates .class files and copies embedded resources
-    javac --release "${java_version}" \
-        --module-path "${javafx_sdk}" \
-        -d "${classes_dir}" \
-        $(find "${src_dir}" -name "*.java")
-    cp -r "${resources_dir}/"* "${classes_dir}/"
-
-    # Creates modular jar containing application and embedded resources
-    jar --create \
-        --file "${jar_dir}/${archive_name}.jar" \
-        --module-version "${VERSION}" \
-        --main-class "${main_class}" \
-        -C "${classes_dir}" .
-
-    # In case a change requires a new JRE, create one
-    if [[ ! -d "${runtime_dir}" ]]; then
-        jlink --module-path "${JAVA_HOME}/jmods:${javafx_jmods}" \
-            --add-modules "${javafx_modules}" \
-            --no-header-files \
-            --no-man-pages \
-            --strip-debug \
-            --output "${runtime_dir}"
-    fi
-
-    # Copies remaining assets and creates the app image
-    cp -r "${assets_dir}/"* "${input_dir}/"
-    jpackage \
-    --type app-image \
-    --name "${APP_NAME}" \
-    --app-version "${VERSION}" \
-    --vendor "${USER}" \
-    --description "${DESCRIPTION}" \
-    --copyright "Copyright ${YEAR} ${NAME} (${USER})" \
-    --icon "${icon}" \
-    --input "${input_dir}" \
-    --app-content ${licenses} \
-    --runtime-image "${runtime_dir}" \
-    --module-path "${jar_dir}" \
-    --module "${main_module}/${main_class}" \
-    --java-options "${app_dir}" \
-    --java-options "${native_access}" \
-    --dest "${APP_IMAGE_DIR}"
-
-    # Makes an archive containing the app image for distribution
-    tar -czf "${archives_dir}/${archive_name}-${os}-${arch}.tar.gz" -C "${APP_IMAGE_DIR}" "${APP_NAME}"
-
-    echo "Done."
-}
-
-run() {
-    echo "Running ${PROJECT} (v${VERSION})..."
-    "${APP_IMAGE_BIN}" "${@}"
-    echo "Done."
-}
-
 # Start interactive prompt in case no arguments passed
 if [[ -z "${1:-}" ]]; then
-    echo "1) build      Build app image (runs cleanup automatically)"
-    echo "2) run        Launch app image"
-    echo "3) build-run  Build and launch app image"
-    echo "4) cleanup    Remove build artifacts (preserves JRE)"
-    echo "5) clean-jre  Remove custom JRE"
-    echo "6) purge      Remove build artifacts and JRE"
-    read -rp "Choice [1-6|name]: " action
+    echo "1) compile-run    Compile & launch directly"
+    echo "2) compile        Compile classes only"
+    echo "3) package        Full build (jar + app-image + tar.gz)"
+    echo "4) run            Launch compiled files"
+    echo "5) run-app        Launch app image"
+    echo "6) cleanup    Remove build artifacts (preserves JRE)"
+    echo "7) clean-jre  Remove custom JRE"
+    echo "8) purge      Remove build artifacts and JRE"
+    read -rp "Choice [1-8|name]: " action
 else
     action="${1}"
+    shift
 fi
 
 # Execute the chosen action
 case "${action}" in
-    1|build|b)
-        build
+    1|compile-run|cr)
+        compile
+        run "${@}"
         ;;
-    2|run|r)
-        run
+    2|compile|c)
+        compile
         ;;
-    3|build-run|br)
-        build
-        run
+    3|package|build|p|b)
+        package
         ;;
-    4|cleanup|clean|c)
+    4|run|r)
+        run "${@}"
+        ;;
+    5|run-app|app|ra)
+        run-app "${@}"
+        ;;
+    6|cleanup|clean|cl)
         cleanup
         ;;
-    5|clean-jre|jre)
+    7|clean-jre|jre|cj)
         clean_jre
         ;;
-    6|purge|p)
+    8|purge|pg)
         cleanup
         clean_jre
         ;;
     *)
-        echo "Usage: ${0} [build|run|build-run|cleanup|clean-jre|purge]"
+        echo "Usage: ${0} [compile-run|compile|package|run|run-app|cleanup|clean-jre|purge]"
         exit 1
         ;;
 esac
