@@ -6,8 +6,8 @@ import dev.azzybar.pathbound.internal.Images;
 
 // Required for setting up the application
 import javafx.application.Application;
-import javafx.application.Platform;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 import javafx.scene.Scene;
 import javafx.scene.Group;
 import javafx.scene.layout.Pane;
@@ -55,14 +55,14 @@ public final class Main extends Application {
             stage.getIcons().add(Images.load(is));
         }
 
-        // Creates and starts game
-        startNewGame();
-        stage.show();
-
         // Run whenever stage or scene changes
         ChangeListener<Number> borderListener = getBorderListener(stage);
         stage.heightProperty().addListener(borderListener);
         this.scene.heightProperty().addListener(borderListener);
+
+        // Creates and starts game
+        startNewGame();
+        stage.show();
     }
 
     public static void main(String[] args) {
@@ -78,6 +78,15 @@ public final class Main extends Application {
 
             // Replaces any existing game with new one
             scaledView.getChildren().setAll(this.viewport);
+
+            // Allows window to be scaled while keeping ratio
+            NumberBinding windowScale = Bindings.createDoubleBinding(() -> {
+                double scaleX = scene.getWidth() / Config.NATIVE_WIDTH;
+                double scaleY = scene.getHeight() / Config.NATIVE_HEIGHT;
+                return Math.max(1.0, Math.min(scaleX, scaleY));
+            }, scene.widthProperty(), scene.heightProperty());
+            this.viewport.scaleXProperty().bind(windowScale);
+            this.viewport.scaleYProperty().bind(windowScale);
 
             // Set event handler and hide mouse
             scene.setCursor(Cursor.NONE);
@@ -104,19 +113,14 @@ public final class Main extends Application {
                 stage.setMinWidth(Config.NATIVE_WIDTH + borderWidth);
                 stage.setMinHeight(Config.NATIVE_HEIGHT + borderHeight);
 
-                // Allows window to be scaled while keeping ratio
-                NumberBinding windowScale = Bindings.createDoubleBinding(() -> {
-                    double scaleX = scene.getWidth() / Config.NATIVE_WIDTH;
-                    double scaleY = scene.getHeight() / Config.NATIVE_HEIGHT;
-                    return Math.max(1.0, Math.min(scaleX, scaleY));
-                }, scene.widthProperty(), scene.heightProperty());
-                viewport.scaleXProperty().bind(windowScale);
-                viewport.scaleYProperty().bind(windowScale);
-
                 // Removes the listener
                 stage.heightProperty().removeListener(this);
                 scene.heightProperty().removeListener(this);
             }
+
+            // In case of borderless windows
+            boolean isBorderless = stage.getStyle() == StageStyle.UNDECORATED ||
+                                   stage.getStyle() == StageStyle.TRANSPARENT;
 
             @Override
             public void changed(ObservableValue<? extends Number> obs,
@@ -129,17 +133,9 @@ public final class Main extends Application {
                 // Ensure scene was actually created
                 if (scene.getHeight() <= 0 || borderWidth < 0 || Double.isNaN(borderWidth)) { return; }
 
-                if (borderHeight > 0) {
+                if (isBorderless || borderHeight > 0) {
                     // Border has been loaded
                     finalizeWindow();
-                } else if (borderHeight == 0) {
-                    // In case of borderless windows
-                    Platform.runLater(() -> {
-                        if (initialized) { return; }  // If border did load
-                        borderWidth = stage.getWidth() - scene.getWidth();
-                        borderHeight = stage.getHeight() - scene.getHeight();
-                        finalizeWindow();
-                    });
                 }
             }
         };

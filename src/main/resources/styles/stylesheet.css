@@ -119,3 +119,10 @@
     -fx-opacity: 0;
     -fx-fill: red;
 }
+
+#game-over-options {
+    -fx-opacity: 0;
+    -fx-hgap: 15px;
+    -fx-alignment: center;
+    -fx-pref-columns: 2;
+}
