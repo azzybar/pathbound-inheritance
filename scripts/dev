@@ -23,6 +23,7 @@ MAIN_CLASS="${MAIN_MODULE}.Main"
 ASSETS_DIR="assets"
 BUILD_DIR="build"
 CLASSES_DIR="${BUILD_DIR}/classes"
+BUILD_RESOURCES_DIR="${BUILD_DIR}/resources"
 DIST_DIR="${BUILD_DIR}/dist"
 APP_IMAGE_DIR="${DIST_DIR}/app-image"
 APP_IMAGE_BIN="${APP_IMAGE_DIR}/${APP_NAME}/bin/${APP_NAME}"
@@ -36,7 +37,7 @@ compile() {
 
     # Always clears output directories to avoid collisions
     rm -rf "${CLASSES_DIR}"
-    mkdir -p "${CLASSES_DIR}"
+    mkdir -p "${CLASSES_DIR}" "${BUILD_RESOURCES_DIR}"
 
     # Specifies the minimum Java version required
     local java_version="25"
@@ -50,7 +51,7 @@ compile() {
         --module-path "${JAVAFX_SDK}" \
         -d "${CLASSES_DIR}" \
         $(find "${src_dir}" -name "*.java")
-    cp -r "${resources_dir}/"* "${CLASSES_DIR}/"
+    rsync -a --delete "${resources_dir}/" "${BUILD_RESOURCES_DIR}/"
 }
 
 package() {
@@ -76,11 +77,11 @@ package() {
     local javafx_modules='javafx.controls,javafx.fxml'
 
     # Miscellaneous content
-    local icon="${CLASSES_DIR}/styles/icons/icon.png"
+    local icon="${BUILD_RESOURCES_DIR}/styles/icons/icon.png"
     local licenses="LICENSE,NOTICE,legal"
 
     # Clear out and remake build directories
-    rm -rf "${jar_dir}" "${input_dir}" "${DIST_DIR}"
+    rm -rf "${jar_dir}" "${DIST_DIR}"
     mkdir -p "${jar_dir}" "${input_dir}" "${archives_dir}"
 
     # Creates modular jar containing application and embedded resources
@@ -88,7 +89,8 @@ package() {
         --file "${jar_dir}/${archive_name}.jar" \
         --module-version "${VERSION}" \
         --main-class "${MAIN_CLASS}" \
-        -C "${CLASSES_DIR}" .
+        -C "${CLASSES_DIR}" . \
+        -C "${BUILD_RESOURCES_DIR}" .
 
     # In case a change requires a new JRE, create one
     if [[ ! -d "${runtime_dir}" ]]; then
@@ -101,7 +103,7 @@ package() {
     fi
 
     # Copies remaining assets and creates the app image
-    cp -r "${ASSETS_DIR}/"* "${input_dir}/"
+    rsync -a --delete "${ASSETS_DIR}/" "${input_dir}/"
     jpackage \
     --type app-image \
     --name "${APP_NAME}" \
@@ -133,6 +135,7 @@ run() {
     fi
     echo "Running ${PROJECT} (dev)..."
     java --module-path "${JAVAFX_SDK}:${CLASSES_DIR}" \
+         --patch-module "${MAIN_MODULE}=${BUILD_RESOURCES_DIR}" \
          --enable-native-access=javafx.graphics \
          -Dapp.dir="${ASSETS_DIR}" \
          --module "${MAIN_MODULE}/${MAIN_CLASS}" \
@@ -153,7 +156,7 @@ run-app() {
 
 cleanup() {
     echo "Cleaning build artifacts (preserving JRE)..."
-    local dirs=("${CLASSES_DIR}" "${BUILD_DIR}/jar" "${BUILD_DIR}/input" "${DIST_DIR}")
+    local dirs=("${CLASSES_DIR}" "${BUILD_RESOURCES_DIR}" "${BUILD_DIR}/jar" "${BUILD_DIR}/input" "${DIST_DIR}")
 
     # Cycles through and recreates each directory
     for dir in "${dirs[@]}"; do
