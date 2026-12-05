@@ -5,6 +5,7 @@ package dev.azzybar.pathbound.internal;
 import dev.azzybar.pathbound.Config;
 import dev.azzybar.pathbound.item.ItemRegistry;
 import dev.azzybar.pathbound.item.Item;
+import dev.azzybar.pathbound.item.Armor;
 import dev.azzybar.pathbound.item.Weapon;
 
 // Creating the map tiles and spprites
@@ -26,6 +27,7 @@ import java.util.Map;
 import java.util.HashMap;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Collections;
 
 public class GameMap {
     // Information regarding map and tile data
@@ -95,6 +97,7 @@ public class GameMap {
         System.out.println("Retrieving map data from: \u001B[36m" + mapPath + "\u001B[0m");
         
         // Assigns each tile's image value, reader auto-closes
+        int numOfChests = 0;
         try (BufferedReader br = Files.newBufferedReader(mapPath)) {
             String line;
             for (int row = 0; row < Config.HEIGHT; row++) {
@@ -108,11 +111,10 @@ public class GameMap {
                     for (int col = 0; col < Config.WIDTH; col++) {
                         mapData[row][col] = Integer.parseInt(data[index]);
                         
-                        // // Checks and updates chest count
-                        // if (mapData[row][col] == 2) {
-                        //     Chest.updateCount();
-                        // }
-                        
+                        // Checks and keeps track of chests
+                        if (mapData[row][col] == 2) {
+                            numOfChests++;
+                        }
                         index++;
                     }
                 }
@@ -120,9 +122,11 @@ public class GameMap {
         }
         System.out.println("\u001B[92mSuccessfully retrieved map data\u001B[0m");
 
-        // Creates a copy of all the items from the registry
-        List<Item> itemPool = new ArrayList<Item>(ItemRegistry.getAll());
+        // Creates a copy of all the weapons from the registry
         List<Weapon> weaponPool = new ArrayList<Weapon>(ItemRegistry.getAllOfType(Weapon.class));
+
+        // Randomize the chest loot
+        List<Item> chestItems = randomizeChestItems(numOfChests);
         
         // Sets visual map based on mapData
         System.out.println("Initializing new game map");
@@ -149,7 +153,7 @@ public class GameMap {
                         break;
                     case 2:
                         // Randomly selects an item to populate chest with
-                        Item item = itemPool.remove((int) (Math.random() * itemPool.size()));
+                        Item item = chestItems.remove((int) (Math.random() * chestItems.size()));
                         Chest chest = new Chest(item, row, col);
                         chests.add(chest);
                         map.add(chest.getContainer(), row, col);
@@ -183,6 +187,51 @@ public class GameMap {
             }
         }
         System.out.println("\u001B[92mSuccessfully created game map\u001B[0m");
+    }
+
+    // Return and ensure fair distribution of chest items
+    private List<Item> randomizeChestItems(int numOfChests) {
+        List<Item> itemPool = new ArrayList<Item>(ItemRegistry.getAll());
+        Collections.shuffle(itemPool);
+
+        // Half chests contain armor, other weapons
+        List<Item> chestItems = new ArrayList<Item>();
+        int targetArmor = Math.max(4, Math.ceilDiv(numOfChests, 2));
+        int armorCount = 0;
+        int weaponCount = 0;
+
+        // Guarantee at least a piece for each armor slot
+        for (Armor.Slot slot : Armor.Slot.values()) {
+            for (int i = 0; i < itemPool.size(); i++) {
+                if (itemPool.get(i) instanceof Armor armor && armor.slot() == slot) {
+                    chestItems.add(itemPool.remove(i));
+                    armorCount++;
+                    break;
+                }
+            }
+        }
+
+        // Balance out the remaining items
+        while (chestItems.size() != numOfChests) {
+            // Restock items if empty
+            if (itemPool.isEmpty()) {
+                itemPool = new ArrayList<Item>(ItemRegistry.getAll());
+                Collections.shuffle(itemPool);
+            }
+            Item item = itemPool.remove(0);
+
+            if (item instanceof Armor && armorCount < targetArmor) {
+                chestItems.add(item);
+                armorCount++;
+            } else if (item instanceof Weapon && weaponCount < numOfChests - armorCount) {
+                chestItems.add(item);
+                weaponCount++;
+            }
+        }
+
+        // Shuffle items then return chests items
+        Collections.shuffle(chestItems);
+        return chestItems;
     }
     
     // Determines which path image to use

@@ -1,27 +1,40 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.TilePane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.geometry.Insets?>
 
-<VBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml/1" fx:controller="dev.azzybar.pathbound.ui.ChestPopupController"
-      fx:id="popup" id="item-info" visible="false" managed="false" maxWidth="-Infinity" maxHeight="-Infinity" StackPane.alignment="TOP_LEFT" >
+<HBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml/1" fx:controller="dev.azzybar.pathbound.ui.ChestPopupController"
+      fx:id="popup" id="chest-popup" visible="false" managed="false" maxWidth="-Infinity" maxHeight="-Infinity" StackPane.alignment="TOP_LEFT" >
   <StackPane.margin>
     <Insets top="15" right="15" bottom="15" left="15" />
   </StackPane.margin>
 
-  <Label />
-  <Label />
-  <Label />
-  <Label />
-  <Label />
-  <Label />
+  <VBox fx:id="equippedPopup" styleClass="item-column" visible="false" managed="false" >
+    <Label fx:id="equippedName" />
+    <Label fx:id="equippedStats" />
+    <Region VBox.vgrow="ALWAYS" />
+    <Label id="equippedText" text="[ Equipped ]" maxWidth="Infinity" />
+  </VBox>
 
-  <HBox>
-    <Button fx:id="take" text="Take" onAction="#onButtonAction" visible="false" managed="false" />
-    <Button fx:id="swap" text="Swap" onAction="#onButtonAction" visible="false" managed="false" />
-    <Button fx:id="close" text="Close" onAction="#onButtonAction" visible="false" managed="false" />
-  </HBox>
-</VBox>
+  <VBox fx:id="foundPopup" styleClass="item-column" >
+    <Label />
+    <Label />
+    <Label />
+    <Label />
+
+    <TilePane id="chest-popup-options" maxHeight="-Infinity">
+      <VBox.margin>
+        <Insets top="10" right="0" bottom="0" left="0" />
+      </VBox.margin>
+
+      <Button fx:id="take" text="Take" onAction="#onButtonAction" visible="false" managed="false" maxWidth="Infinity" />
+      <Button fx:id="swap" text="Swap" onAction="#onButtonAction" visible="false" managed="false" maxWidth="Infinity" />
+      <Button fx:id="close" text="Close" onAction="#onButtonAction" visible="false" managed="false" maxWidth="Infinity" />
+    </TilePane>
+  </VBox>
+</HBox>

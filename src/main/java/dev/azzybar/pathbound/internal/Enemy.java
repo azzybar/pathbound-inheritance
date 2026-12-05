@@ -49,7 +49,7 @@ public class Enemy extends Entity {
     
     // To the console during battles
     public void printStats() {
-        System.out.printf("Weapon: %s (1d%d)\n", weapon.name(), weapon.dmg());
+        System.out.println("Weapon: " + weapon);
         System.out.printf("DEF: %.1f%%\n", (getDEF() * 100));
         System.out.printf("SPD: %.1f%%\n", (getSPD() * 100));
         System.out.printf("EVA: %.1f%%\n", (getEVA() * 100));

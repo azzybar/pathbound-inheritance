@@ -35,13 +35,9 @@ public record Weapon(String name, int dmg, double spd) implements Item {
     // For printing stats in the chest popup
     @Override
     public String[] getStats() {
-        String[] stats = new String[3];
-
-        // Creates labels to be presented in chest popup
-        stats[0] = "You found a " + name;
-        stats[1] = String.format("DMG: 1d%d", dmg);
-        stats[2] = String.format("SPD: -%d%%", ((int) (spd * 100)));
-
+        String[] stats = new String[2];
+        stats[0] = String.format("DMG: 1d%d", dmg);
+        stats[1] = String.format("SPD: -%d%%", ((int) (spd * 100)));
         return stats;
     }
 

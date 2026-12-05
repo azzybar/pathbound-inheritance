@@ -10,8 +10,11 @@ import dev.azzybar.pathbound.item.Weapon;
 
 // Connecting to and using chest-popup.fxml
 import javafx.fxml.FXML;
-import javafx.scene.layout.VBox;
+import javafx.scene.Node;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.TilePane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.event.ActionEvent;
@@ -23,9 +26,14 @@ public final class ChestPopupController {
     private Item item;
 
     // JavaFX nodes declared in the FXML file
-    @FXML private VBox popup;
+    @FXML private HBox popup;
+    @FXML private VBox foundPopup;
     @FXML private Button take, swap, close;
     private Label[] lines;
+
+    // Only used if a player swaps
+    @FXML private VBox equippedPopup;
+    @FXML private Label equippedName, equippedStats;
 
     // Constructor to just set player
     public ChestPopupController(Player player) {
@@ -41,61 +49,59 @@ public final class ChestPopupController {
         boolean itemConflict = false;
 
         // Set up popup before displaying
+        lines[0].setVisible(true);
         close.setVisible(true);
         if (chest.wasOpened()) {
             System.out.println("Chest was already opened");
             lines[0].setText("You already opened this chest");
-            lines[0].setVisible(true);
         } else {
             // Finds which subclass the item is
             if (item instanceof Armor) {
-                // Displays armor's stats
                 Armor chestArmor = (Armor) item;
-                String[] stats = chestArmor.getStats();
-                for (int i = 0; i < stats.length; i++) {
-                    lines[i].setText(stats[i]);
-                    lines[i].setVisible(true);
-                }
+                int slot = chestArmor.slot().ordinal();
+
+                // Displays armor's stats
+                lines[0].setText((slot <= 1 ? "You found a " : "You found ") + chestArmor.name());
+                lines[1].setText(String.join("\n", chestArmor.getStats()));
+                lines[1].setVisible(true);
 
                 // Checks what the player already has
                 Armor[] armor = player.getArmor();
-                if (armor[chestArmor.slot().ordinal()] != null) {
-                    // Prints to the console
-                    String piece = (chestArmor.slot().ordinal() == 0) ? "head"
-                        : (chestArmor.slot().ordinal() == 1) ? "torso"
-                        : (chestArmor.slot().ordinal() == 2) ? "arm" : "leg";
-                    System.out.println("Already wearing " + piece + " armor");
+                if (armor[slot] != null) {
+                    // Setup the left popup
+                    equippedName.setText((slot <= 1 ? "You have a " : "You have ") + armor[slot].name());
+                    equippedStats.setText(String.join("\n", armor[slot].getStats()));
 
-                    lines[stats.length].setText("You are already wearing " + piece + " armor");
-                    lines[stats.length].setVisible(true);
-                    lines[stats.length + 1].setText("Do you wish to switch?");
-                    lines[stats.length + 1].setVisible(true);
+                    // Prints to the console
+                    String piece = (slot == 0) ? "head"
+                        : (slot == 1) ? "torso"
+                        : (slot == 2) ? "arm" : "leg";
+                    System.out.println("Already wearing " + piece + " armor");
                     itemConflict = true;
                 }
             } else {
                 // Displays weapon's stats
                 Weapon chestWeapon = (Weapon) item;
-                String[] stats = chestWeapon.getStats();
-                for (int i = 0; i < stats.length; i++) {
-                    lines[i].setText(stats[i]);
-                    lines[i].setVisible(true);
-                }
+                lines[0].setText("You found a " + chestWeapon.name());
+                lines[1].setText(String.join("\n", chestWeapon.getStats()));
+                lines[1].setVisible(true);
 
                 // Checks what the player already has
                 Weapon weapon = player.getWeapon();
                 if (weapon != null) {
+                    // Setup leftside popup
+                    equippedName.setText("You have a " + weapon.name());
+                    equippedStats.setText(String.join("\n", weapon.getStats()));
                     System.out.println("Already have a weapon");
-
-                    lines[stats.length].setText("You already have a " + weapon.name());
-                    lines[stats.length].setVisible(true);
-                    lines[stats.length + 1].setText("Do you wish to switch?");
-                    lines[stats.length + 1].setVisible(true);
                     itemConflict = true;
                 }
             }
 
             // Adds the appropriate button
             if (itemConflict) {
+                equippedPopup.setVisible(true);
+                lines[2].setText("Do you wish to switch?");
+                lines[2].setVisible(true);
                 swap.setVisible(true);
             } else if (!chest.wasOpened()) {
                 take.setVisible(true);
@@ -120,6 +126,7 @@ public final class ChestPopupController {
         swap.setVisible(false);
         close.setVisible(false);
         popup.setVisible(false);
+        equippedPopup.setVisible(false);
         chest = null;
         item = null;
     }
@@ -127,25 +134,27 @@ public final class ChestPopupController {
     @FXML
     public void initialize() {
         // Bind managed property to visibility
-        popup.managedProperty().bind(popup.visibleProperty());
-        popup.getChildren().stream()
-             .forEach(node -> {
-                if (node instanceof HBox box) {
-                    box.getChildren().stream()
-                       .forEach(button -> button.managedProperty().bind(button.visibleProperty()));
-                } else {
-                    node.managedProperty().bind(node.visibleProperty());
-                }
-             });
+        bindProperties(popup);
 
         // Gets all labels and hides them
-        lines = popup.getChildren().stream()
+        lines = foundPopup.getChildren().stream()
                      .filter(Label.class::isInstance)
                      .map(Label.class::cast)
                      .toArray(Label[]::new);
 
         for (Label line : lines) {
             line.setVisible(false);
+        }
+    }
+
+    // Simple recursive helper function to binding properties
+    private void bindProperties(Node node) {
+        node.managedProperty().bind(node.visibleProperty());
+
+        // If this node is specifically a pane, cast and recurse
+        if (node instanceof Pane) {
+            Pane pane = (Pane) node;
+            pane.getChildren().forEach(this::bindProperties);
         }
     }
 

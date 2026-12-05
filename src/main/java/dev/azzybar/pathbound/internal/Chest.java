@@ -71,7 +71,7 @@ public class Chest {
             if (player.getWeapon() == null) {
                 System.out.println("Found " + chestWeapon);
             } else {
-                System.out.println("Replaced " + player.getWeapon().name() + " with " + chestWeapon.name());
+                System.out.println("Replaced " + player.getWeapon() + " with " + chestWeapon);
             }
             
             player.take(chestWeapon);

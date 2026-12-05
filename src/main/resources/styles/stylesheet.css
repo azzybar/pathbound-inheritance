@@ -27,6 +27,14 @@
     -fx-text-fill: red;
 }
 
+.item-column {
+    -fx-background-color: black;
+    -fx-padding: 15px;
+    -fx-font-size: 15px;
+    -fx-border-width: 2px;
+    -fx-border-color: white;
+}
+
 .hp-display {
     -fx-pref-height: 22px;
     -fx-min-height: 22px;
@@ -39,26 +47,29 @@
     -fx-pref-height: 47px;
 }
 
-#item-info {
-    -fx-background-color: black;
-    -fx-padding: 15px;
-    -fx-font-size: 15px;
-    -fx-border-width: 2px;
-    -fx-border-color: white;
+#chest-popup {
+    -fx-spacing: 25px;
+    -fx-alignment: center;
 }
 
-#item-info HBox {
-    -fx-spacing: 10px;
-    -fx-padding: 10px 0 0 0;
-}
-
-#item-info .button {
+#chest-popup .button {
     -fx-font-size: 10px;
     -fx-border-color: gray;
 }
 
-#item-info .button:focused {
+#chest-popup .button:focused {
     -fx-border-color: red;
+}
+
+#chest-popup-options {
+    -fx-hgap: 7.5px;
+    -fx-alignment: center;
+    -fx-pref-columns: 2;
+}
+
+#equippedText {
+    -fx-font-size: 10px;
+    -fx-alignment: center;
 }
 
 #battle-pane {

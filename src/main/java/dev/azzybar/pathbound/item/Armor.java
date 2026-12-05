@@ -81,55 +81,47 @@ public record Armor(Attire attire, Slot slot, double def, double spd, double eva
     // Returns the attire this piece if part of
     @Override
     public String name() {
-        return attire.name().toLowerCase();
+        String piece = switch (slot) {
+            case HEAD -> switch (attire) {
+                case PADDED, SCALE -> "helmet";
+                case CHAINMAIL -> "coif";
+                case SPLINTED, PLATE -> "sallet";
+            };
+            case BODY -> switch (attire) {
+                case PADDED -> "gambeson";
+                case SCALE -> "brigandine";
+                case CHAINMAIL -> "hauberk";
+                case SPLINTED, PLATE -> "cuirass";
+            };
+            case ARMS -> switch (attire) {
+                case PADDED -> "bracers";
+                case SCALE -> "pauldrons";
+                case CHAINMAIL, PLATE -> "gauntlets";
+                case SPLINTED -> "vambraces";
+            };
+            case LEGS -> switch (attire) {
+                case PADDED -> "trousers";
+                case SCALE -> "sabatons";
+                case CHAINMAIL -> "chausses";
+                case SPLINTED, PLATE -> "greaves";
+            };
+        };
+        return attire.name().toLowerCase() + " " + piece;
     }
 
     // For printing stats in the chest popup
     @Override
     public String[] getStats() {
-        String[] stats = new String[4];
-
-        // Creates labels to be presented in chest popup
-        stats[0] = (slot.ordinal() <= 1 ? "You found a " : "You found ") + this;
-        stats[1] = String.format("DEF: +%.1f%%", (def * 100));
-        stats[2] = String.format("SPD: -%.1f%%", (spd * 100));
-        stats[3] = String.format("EVA: -%.1f%%", (eva * 100));
-
+        String[] stats = new String[3];
+        stats[0] = String.format("DEF: +%.1f%%", (def * 100));
+        stats[1] = String.format("SPD: -%.1f%%", (spd * 100));
+        stats[2] = String.format("EVA: -%.1f%%", (eva * 100));
         return stats;
     }
 
     // For printing to the console
     @Override
     public String toString() {
-        String descriptor = name() + " ";
-
-        // Checks what armor piece it is
-        switch (slot) {
-            case HEAD:
-                descriptor += ((name().equals("padded")
-                    || name().equals("scale")) ? "helmet"
-                    : name().equals("chainmail") ? "coif" : "sallet");
-                break;
-            case BODY:
-                descriptor += (name().equals("padded") ? "gambeson"
-                    : name().equals("scale") ? "brigandine"
-                    : name().equals("chainmail") ? "hauberk" : "cuirass");
-                break;
-            case ARMS:
-                descriptor += (name().equals("padded") ? "bracers"
-                    : name().equals("scale") ? "pauldrons"
-                    : (name().equals("chainmail")
-                    || name().equals("plate")) ? "gauntlets" : "vambraces");
-                break;
-            case LEGS:
-                descriptor += (name().equals("padded") ? "trousers"
-                    : name().equals("scale") ? "sabatons"
-                    : name().equals("chainmail") ? "chausses" : "greave");
-                break;
-            default:
-                break;
-        }
-
-        return descriptor;
+        return name();
     }
 }

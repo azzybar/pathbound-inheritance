@@ -17,7 +17,7 @@ public final class Config {
     public static final String NAME = "Pathbound: Inheritance";
     public static final String VERSION = resolveVersion();
     public static final String TITLE = (VERSION == null)
-                                       ? NAME
+                                       ? NAME + " (dev)"
                                        : NAME + " (v" + VERSION + ")";
 
     // For getting styles, and dynamic and embedded assets
