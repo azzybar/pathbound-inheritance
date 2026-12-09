@@ -7,6 +7,7 @@ import dev.azzybar.pathbound.item.ItemRegistry;
 import dev.azzybar.pathbound.item.Item;
 import dev.azzybar.pathbound.item.Armor;
 import dev.azzybar.pathbound.item.Weapon;
+import dev.azzybar.pathbound.item.Slot;
 
 // Creating the map tiles and spprites
 import javafx.scene.layout.GridPane;
@@ -201,7 +202,7 @@ public class GameMap {
         int weaponCount = 0;
 
         // Guarantee at least a piece for each armor slot
-        for (Armor.Slot slot : Armor.Slot.values()) {
+        for (Slot slot : Slot.armorSlots()) {
             for (int i = 0; i < itemPool.size(); i++) {
                 if (itemPool.get(i) instanceof Armor armor && armor.slot() == slot) {
                     chestItems.add(itemPool.remove(i));

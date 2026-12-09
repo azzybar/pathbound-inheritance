@@ -42,7 +42,7 @@ FORMULA
  * EVA is negative, higher value = lower dodge chance
  */
 
-public record Armor(Attire attire, Slot slot, double def, double spd, double eva) implements Item {
+public record Armor(Attire attire, Slot slot, double def, double spd, double eva) implements Equippable {
     // Possible armor sets
     public enum Attire {
         PADDED, SCALE, CHAINMAIL, SPLINTED, PLATE;
@@ -53,11 +53,13 @@ public record Armor(Attire attire, Slot slot, double def, double spd, double eva
         }
     }
 
-    // Indicates what part of the body
-    public enum Slot { HEAD, BODY, ARMS, LEGS }
-
     // Canonical constructor
     public Armor(Attire attire, Slot slot, double def, double spd, double eva) {
+        // Prevent non-armor slots from being assigned
+        if (slot == Slot.WEAPON) {
+            throw new RuntimeException();
+        }
+
         this.attire = attire;
         this.slot = slot;
 
@@ -65,16 +67,19 @@ public record Armor(Attire attire, Slot slot, double def, double spd, double eva
             case HEAD -> def * 1.1;
             case BODY -> def * 1.15;
             case ARMS, LEGS -> def;
+            default -> 0;
         };
 
         this.spd = switch (slot) {
             case ARMS -> spd * 1.1;
             case HEAD, BODY, LEGS -> spd;
+            default -> 0;
         };
 
         this.eva = switch (slot) {
             case LEGS -> (Math.sqrt(eva) / 100) * 1.15;
             case HEAD, BODY, ARMS -> Math.sqrt(eva) / 100;
+            default -> 0;
         };
     }
 
@@ -105,6 +110,7 @@ public record Armor(Attire attire, Slot slot, double def, double spd, double eva
                 case CHAINMAIL -> "chausses";
                 case SPLINTED, PLATE -> "greaves";
             };
+            default -> "";
         };
         return attire.name().toLowerCase() + " " + piece;
     }

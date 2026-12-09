@@ -7,6 +7,7 @@ import dev.azzybar.pathbound.internal.Chest;
 import dev.azzybar.pathbound.item.Item;
 import dev.azzybar.pathbound.item.Armor;
 import dev.azzybar.pathbound.item.Weapon;
+import dev.azzybar.pathbound.item.Slot;
 
 // Connecting to and using chest-popup.fxml
 import javafx.fxml.FXML;
@@ -18,6 +19,8 @@ import javafx.scene.layout.VBox;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.event.ActionEvent;
+
+import java.util.Optional;
 
 public final class ChestPopupController {
     // Gets passed the specific chest and player
@@ -58,24 +61,30 @@ public final class ChestPopupController {
             // Finds which subclass the item is
             if (item instanceof Armor) {
                 Armor chestArmor = (Armor) item;
-                int slot = chestArmor.slot().ordinal();
+                Slot slot = chestArmor.slot();
+                boolean isHeadOrBody = slot == Slot.HEAD || slot == Slot.BODY;
 
                 // Displays armor's stats
-                lines[0].setText((slot <= 1 ? "You found a " : "You found ") + chestArmor.name());
+                lines[0].setText((isHeadOrBody ? "You found a " : "You found ") + chestArmor.name());
                 lines[1].setText(String.join("\n", chestArmor.getStats()));
                 lines[1].setVisible(true);
 
                 // Checks what the player already has
-                Armor[] armor = player.getArmor();
-                if (armor[slot] != null) {
+                Optional<Armor> armorOpt = player.getArmor(slot);
+                if (armorOpt.isPresent()) {
                     // Setup the left popup
-                    equippedName.setText((slot <= 1 ? "You have a " : "You have ") + armor[slot].name());
-                    equippedStats.setText(String.join("\n", armor[slot].getStats()));
+                    Armor currentArmor = armorOpt.get();
+                    equippedName.setText((isHeadOrBody ? "You have a " : "You have ") + currentArmor.name());
+                    equippedStats.setText(String.join("\n", currentArmor.getStats()));
 
                     // Prints to the console
-                    String piece = (slot == 0) ? "head"
-                        : (slot == 1) ? "torso"
-                        : (slot == 2) ? "arm" : "leg";
+                    String piece = switch (slot) {
+                        case Slot.HEAD -> "head";
+                        case Slot.BODY -> "torso";
+                        case Slot.ARMS -> "arm";
+                        case Slot.LEGS -> "leg";
+                        default -> "";
+                    };
                     System.out.println("Already wearing " + piece + " armor");
                     itemConflict = true;
                 }
@@ -87,11 +96,12 @@ public final class ChestPopupController {
                 lines[1].setVisible(true);
 
                 // Checks what the player already has
-                Weapon weapon = player.getWeapon();
-                if (weapon != null) {
+                Optional<Weapon> weaponOpt = player.getWeapon();
+                if (weaponOpt.isPresent()) {
                     // Setup leftside popup
-                    equippedName.setText("You have a " + weapon.name());
-                    equippedStats.setText(String.join("\n", weapon.getStats()));
+                    Weapon currentWeapon = weaponOpt.get();
+                    equippedName.setText("You have a " + currentWeapon.name());
+                    equippedStats.setText(String.join("\n", currentWeapon.getStats()));
                     System.out.println("Already have a weapon");
                     itemConflict = true;
                 }

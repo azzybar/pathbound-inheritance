@@ -16,6 +16,14 @@ public final class ItemRegistry {
     // Returns all the list of items
     public static List<Item> getAll() { return items; }
 
+    // Returns all equippables (weapons, armor)
+    public static List<Equippable> getAllEquippable() {
+        return items.stream()
+                    .filter(Equippable.class::isInstance)
+                    .map(Equippable.class::cast)
+                    .toList();
+    }
+
     // Returns all items of a specfic subtype
     public static <T extends Item> List<T> getAllOfType(Class<T> type) {
         return items.stream()

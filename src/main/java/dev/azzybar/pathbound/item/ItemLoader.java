@@ -56,10 +56,10 @@ final class ItemLoader {
 
         // Creates armor set
         return List.of(
-            new Armor(attire, Armor.Slot.HEAD, def, spd, eva),
-            new Armor(attire, Armor.Slot.BODY, def, spd, eva),
-            new Armor(attire, Armor.Slot.ARMS, def, spd, eva),
-            new Armor(attire, Armor.Slot.LEGS, def, spd, eva)
+            new Armor(attire, Slot.HEAD, def, spd, eva),
+            new Armor(attire, Slot.BODY, def, spd, eva),
+            new Armor(attire, Slot.ARMS, def, spd, eva),
+            new Armor(attire, Slot.LEGS, def, spd, eva)
         );
     }
 

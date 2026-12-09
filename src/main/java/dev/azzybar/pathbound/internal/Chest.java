@@ -19,6 +19,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.Optional;
 
 public class Chest {
     private static final Path PATH = Config.APP_DIR.resolve("maps", "images", "chest" + Config.IMAGE_EXT);
@@ -57,21 +58,22 @@ public class Chest {
         if (item instanceof Armor) {
             // Checks if the specific piece is null
             Armor chestArmor = (Armor) item;
-            Armor[] armor = player.getArmor();
-            if (armor[chestArmor.slot().ordinal()] == null) {
+            Optional<Armor> currentArmor = player.getArmor(chestArmor.slot());
+            if (currentArmor.isEmpty()) {
                 System.out.println("Found " + chestArmor);
             } else {
-                System.out.println("Replaced " + armor[chestArmor.slot().ordinal()] + " with " + chestArmor);
+                System.out.println("Replaced " + currentArmor.get() + " with " + chestArmor);
             }
             
             player.take(chestArmor);
         } else {
             // Checks if player has a sword or not
             Weapon chestWeapon = (Weapon) item;
-            if (player.getWeapon() == null) {
+            Optional<Weapon> currentWeapon = player.getWeapon();
+            if (currentWeapon.isEmpty()) {
                 System.out.println("Found " + chestWeapon);
             } else {
-                System.out.println("Replaced " + player.getWeapon() + " with " + chestWeapon);
+                System.out.println("Replaced " + currentWeapon.get() + " with " + chestWeapon);
             }
             
             player.take(chestWeapon);

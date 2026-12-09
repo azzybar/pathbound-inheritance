@@ -31,7 +31,13 @@ POLEARMS
 "lance" - 1d10, 6lb
 */
 
-public record Weapon(String name, int dmg, double spd) implements Item {
+public record Weapon(String name, int dmg, double spd) implements Equippable {
+    // To indicate which slot this item goes in
+    @Override
+    public Slot slot() {
+        return Slot.WEAPON;
+    }
+
     // For printing stats in the chest popup
     @Override
     public String[] getStats() {

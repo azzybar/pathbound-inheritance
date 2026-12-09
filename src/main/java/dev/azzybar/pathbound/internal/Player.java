@@ -2,29 +2,45 @@
 // SPDX-License-Identifier: Apache-2.0
 
 package dev.azzybar.pathbound.internal;
-import dev.azzybar.pathbound.item.Item;
+
 import dev.azzybar.pathbound.item.Armor;
+import dev.azzybar.pathbound.item.Equippable;
+import dev.azzybar.pathbound.item.Item;
+import dev.azzybar.pathbound.item.Slot;
 import dev.azzybar.pathbound.item.Weapon;
 
 import javafx.scene.image.Image;
 import javafx.animation.TranslateTransition;
 import javafx.animation.Interpolator;
 import javafx.util.Duration;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.Optional;
+import java.util.stream.Stream;
+
 public class Player extends Entity {
     // Player's moving status
     private boolean isMoving;
-    
-    // Index order: Head, Torso, Arms, Legs
-    private Armor[] armor;
-    private Weapon weapon;
+
+    // Sets the layout for the corresponding equipment array
+    private static final Slot[] EQUIP_SLOTS = {
+        Slot.WEAPON,    // index 0
+        Slot.HEAD,      // index 1
+        Slot.BODY,      // index 2
+        Slot.ARMS,      // index 3
+        Slot.LEGS       // index 4
+    };
+    private final Equippable[] equipment = new Equippable[EQUIP_SLOTS.length];
     
     // Constructor
     public Player(Image image, int x, int y) {
         super(image, x, y);
 
         this.isMoving = false;
-        this.armor = new Armor[4];
-        this.weapon = null;
+        // this.armor = new Armor[4];
+        // this.weapon = null;
     }
     
     // For battle encounters
@@ -32,13 +48,12 @@ public class Player extends Entity {
         switch (action) {
             case "fight":
                 // Returns weapon's dmg or base dmg
-                if (weapon == null) {
-                    return 5;
+                Optional<Weapon> weaponOpt = getWeapon();
+                if (weaponOpt.isPresent()) {
+                    int dmg = (int) (Math.random() * weaponOpt.get().dmg()) + 1;
+                    return dmg;
                 }
-                
-                int maxDMG = weapon.dmg();
-                int dmg = (int) (Math.random() * maxDMG) + 1;
-                return dmg;
+                return 5;
             default:
                 return -1;
         }
@@ -55,10 +70,10 @@ public class Player extends Entity {
         // Casts item to its subclass
         if (item instanceof Armor) {
             Armor armor = (Armor) item;
-            this.armor[armor.slot().ordinal()] = armor;
+            equipment[findOpenSlot(armor.slot())] = armor;
         } else {
             Weapon weapon = (Weapon) item;
-            this.weapon = weapon;
+            equipment[findOpenSlot(weapon.slot())] = weapon;
         }
         
         // Updates stats regardless of the item type
@@ -103,7 +118,7 @@ public class Player extends Entity {
         
         // Creates a new defense stat
         double newDEF = 1;
-        for (Armor piece : armor) {
+        for (Armor piece : getArmor()) {
             if (piece != null) {
                 // Multiples the damage modifiers passing through
                 newDEF *= (1 - piece.def());
@@ -169,7 +184,7 @@ public class Player extends Entity {
     // 1 * (1 - SP1) * (1 - SP2) * (1 - SP3) * (1 - SP4)
     private void updateSPD() {
         double newSPD = 1;
-        for (Armor piece : armor) {
+        for (Armor piece : getArmor()) {
             if (piece != null) {
                 // Multiples to get remaining speed
                 newSPD *= (1 - piece.spd());
@@ -177,8 +192,9 @@ public class Player extends Entity {
         }
         
         // Checks if player has a weapon
-        if (weapon != null) {
-            newSPD *= (1 - weapon.spd());
+        Optional<Weapon> weaponOpt = getWeapon();
+        if (weaponOpt.isPresent()) {
+            newSPD *= (1 - weaponOpt.get().spd());
         }
         
         // Sets the new speed
@@ -189,7 +205,7 @@ public class Player extends Entity {
     // 0.1 * (1 - EP1) * (1 - EP2) * (1 - EP3) * (1 - EP4)
     private void updateEVA() {
         double newEVA = 0.1;
-        for (Armor piece : armor) {
+        for (Armor piece : getArmor()) {
             if (piece != null) {
                 newEVA *= (1 - piece.eva());
             }
@@ -198,11 +214,50 @@ public class Player extends Entity {
         // Updates new evasion stat
         setEVA(newEVA);
     }
+
+    // Helper method for finding open slots when equipping items
+    private int findOpenSlot(Slot target) {
+        int firstSlot = -1;
+        for (int i = 0; i < EQUIP_SLOTS.length; i++) {
+            if (EQUIP_SLOTS[i] == target) {
+                if (equipment[i] == null) {
+                    return i;
+                }
+                if (firstSlot == -1) {
+                    firstSlot = i;
+                }
+            }
+        }
+
+        // In case no available slots were found, return the first one for overwriting
+        return firstSlot;
+    }
     
     // Getters
     public boolean isMoving() { return isMoving; }
-    public Armor[] getArmor() { return armor; }
-    public Weapon getWeapon() { return weapon; }
+    public List<Equippable> getEquipped(Slot target) {
+        return Arrays.stream(equipment)
+                     .filter(eq -> eq != null && eq.slot() == target)
+                     .toList();
+    }
+    public Optional<Weapon> getWeapon() {
+        return getEquipped(Slot.WEAPON).stream()
+                                       .filter(Weapon.class::isInstance)
+                                       .map(Weapon.class::cast)
+                                       .findFirst();
+    }
+    public Optional<Armor> getArmor(Slot slot) {
+        return getEquipped(slot).stream()
+                                .filter(Armor.class::isInstance)
+                                .map(Armor.class::cast)
+                                .findFirst();
+    }
+    public Armor[] getArmor() {
+        return Stream.of(Slot.HEAD, Slot.BODY, Slot.ARMS, Slot.LEGS)
+                     .map(this::getArmor)
+                     .map(opt -> opt.orElse(null))
+                     .toArray(Armor[]::new);
+    }
     
     // Setters
     public void setIsMoving(boolean isMoving) { this.isMoving = isMoving; }

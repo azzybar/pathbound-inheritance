@@ -3,10 +3,9 @@
 
 package dev.azzybar.pathbound.item;
 
-// Meant to be able to return either a weapon or piece
-// of a armor from a chest. Also for any future item
-// subclasses if developed.
-public sealed interface Item permits Armor, Weapon {
+// Supertype to both equippable (weapon, armor) and usable (consumables, etc)
+// items
+public sealed interface Item permits Equippable, Usable {
     String name();
-    String[] getStats();
+    String[] getStats();  // change to getSummary
 }
