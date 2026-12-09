@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 package dev.azzybar.pathbound.internal;
+
 import dev.azzybar.pathbound.Config;
 
-import javafx.scene.layout.Pane;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import java.util.Map;
+import javafx.scene.layout.Pane;
 public class Sprite {
     // Tile size and sprite
     private final ImageView sprite;

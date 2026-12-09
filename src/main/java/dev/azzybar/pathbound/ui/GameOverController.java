@@ -2,27 +2,26 @@
 // SPDX-License-Identifier: Apache-2.0
 
 package dev.azzybar.pathbound.ui;
+
 import dev.azzybar.pathbound.internal.Images;
 import dev.azzybar.pathbound.internal.Player;
 
 // To use game-over.fxml
-import javafx.fxml.FXML;
+import javafx.animation.FadeTransition;
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.PauseTransition;
+import javafx.animation.SequentialTransition;
+import javafx.animation.Timeline;
 import javafx.application.Platform;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.TilePane;
 import javafx.scene.control.Button;
-import javafx.scene.text.Text;
+import javafx.scene.effect.ColorAdjust;
+import javafx.fxml.FXML;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.effect.ColorAdjust;
-import javafx.animation.Interpolator;
-import javafx.animation.FadeTransition;
-import javafx.animation.ParallelTransition;
-import javafx.animation.SequentialTransition;
-import javafx.animation.PauseTransition;
-import javafx.animation.KeyFrame;
-import javafx.animation.Timeline;
-import javafx.animation.KeyValue;
+import javafx.scene.layout.TilePane;
+import javafx.scene.text.Text;
 import javafx.util.Duration;
 
 public final class GameOverController {

@@ -2,20 +2,21 @@
 // SPDX-License-Identifier: Apache-2.0
 
 package dev.azzybar.pathbound.internal;
-import dev.azzybar.pathbound.Config;
-import dev.azzybar.pathbound.item.Item;
+
 import dev.azzybar.pathbound.item.Armor;
+import dev.azzybar.pathbound.item.Item;
 import dev.azzybar.pathbound.item.Weapon;
+import dev.azzybar.pathbound.Config;
 
 // For the chest image and container
-import javafx.scene.layout.Pane;
+import javafx.scene.effect.ColorAdjust;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.effect.ColorAdjust;
+import javafx.scene.layout.Pane;
 
 // Loading the image to the chest
-import java.io.IOException;
 import java.io.InputStream;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
@@ -92,8 +93,7 @@ public class Chest {
     
     // Getters
     public Pane getContainer() { return container; }
-    public Item getItem() { return item; }
-    public boolean wasOpened() { return item == null; }
+    public Optional<Item> getItem() { return Optional.ofNullable(item); }
     public int getX() { return x; }
     public int getY() { return y; }
 }

@@ -5,8 +5,8 @@ package dev.azzybar.pathbound.ui;
 
 // Needed for loading fxml files
 import javafx.fxml.FXMLLoader;
-import javafx.util.Callback;
 import javafx.scene.Parent;
+import javafx.util.Callback;
 
 // For checking the resource path
 import java.io.IOException;

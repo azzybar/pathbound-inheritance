@@ -2,15 +2,16 @@
 // SPDX-License-Identifier: Apache-2.0
 
 package dev.azzybar.pathbound.item;
+
 import dev.azzybar.pathbound.Config;
 
 // For handling and reading files
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.stream.Stream;
 import java.util.function.Function;
 import java.util.List;
+import java.util.stream.Stream;
 
 final class ItemLoader {
     // Paths leading to each item config file

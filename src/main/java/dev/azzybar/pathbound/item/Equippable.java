@@ -7,4 +7,5 @@ package dev.azzybar.pathbound.item;
 // other types of items that are not equippable
 public sealed interface Equippable extends Item permits Weapon, Armor {
     Slot slot();
+    double spd();
 }

@@ -9,16 +9,14 @@ import java.nio.file.Path;
 import java.net.URISyntaxException;
 
 // Gets module version is set
-import java.util.Optional;
 import java.lang.module.ModuleDescriptor;
+import java.util.Optional;
 
 public final class Config {
     // App name and version for setting stage title
     public static final String NAME = "Pathbound: Inheritance";
-    public static final String VERSION = resolveVersion();
-    public static final String TITLE = (VERSION == null)
-                                       ? NAME + " (dev)"
-                                       : NAME + " (v" + VERSION + ")";
+    public static final String TITLE = resolveVersion().map(v -> NAME + " (v" + v + ")")
+                                                       .orElse(NAME + " (dev)");
 
     // For getting styles, and dynamic and embedded assets
     public static final Path APP_DIR = resolveAppDir();
@@ -69,14 +67,9 @@ public final class Config {
     }
 
     // Retrieves module version
-    private static String resolveVersion() {
-        ModuleDescriptor descriptor = Config.class.getModule().getDescriptor();
-        if (descriptor != null) {
-            Optional<ModuleDescriptor.Version> moduleVer = descriptor.version();
-            if (moduleVer.isPresent()) {
-                return moduleVer.get().toString();
-            }
-        }
-        return null;
+    private static Optional<String> resolveVersion() {
+        return Optional.ofNullable(Config.class.getModule().getDescriptor())
+                       .flatMap(ModuleDescriptor::version)
+                       .map(Object::toString);
     }
 }

@@ -2,26 +2,26 @@
 // SPDX-License-Identifier: Apache-2.0
 
 package dev.azzybar.pathbound;
-import dev.azzybar.pathbound.internal.Images;
-import dev.azzybar.pathbound.internal.GameMap;
-import dev.azzybar.pathbound.internal.BattleEncounter;
-import dev.azzybar.pathbound.internal.Player;
-import dev.azzybar.pathbound.internal.Enemy;
-import dev.azzybar.pathbound.internal.Chest;
-import dev.azzybar.pathbound.ui.Views;
-import dev.azzybar.pathbound.ui.BattleViewController;
-import dev.azzybar.pathbound.ui.GameOverController;
-import dev.azzybar.pathbound.ui.ChestPopupController;
-import dev.azzybar.pathbound.item.ItemRegistry;
 
-import javafx.fxml.FXMLLoader;
+import dev.azzybar.pathbound.internal.BattleEncounter;
+import dev.azzybar.pathbound.internal.Chest;
+import dev.azzybar.pathbound.internal.Enemy;
+import dev.azzybar.pathbound.internal.GameMap;
+import dev.azzybar.pathbound.internal.Images;
+import dev.azzybar.pathbound.internal.Player;
+import dev.azzybar.pathbound.item.ItemRegistry;
+import dev.azzybar.pathbound.ui.BattleViewController;
+import dev.azzybar.pathbound.ui.ChestPopupController;
+import dev.azzybar.pathbound.ui.GameOverController;
+import dev.azzybar.pathbound.ui.Views;
+
 import javafx.scene.Group;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
-import javafx.scene.input.KeyEvent;
 
-import java.io.IOException;
 import java.io.InputStream;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
@@ -56,14 +56,14 @@ final class Game {
         this.overworldSet.getChildren().add(this.world);
 
         // Adds enemies
-        for (Enemy enemy : this.map.getEnemies()) {
-            this.world.getChildren().add(enemy.getSprite().getContainer());
-        }
+        this.map.getEnemies().stream()
+                             .map(e -> e.getSprite().getContainer())
+                             .forEach(this.world.getChildren()::add);
 
         // Adds chests
-        for (Chest chest : this.map.getChests()) {
-            this.world.getChildren().add(chest.getContainer());
-        }
+        this.map.getChests().stream()
+                            .map(Chest::getContainer)
+                            .forEach(this.world.getChildren()::add);
 
         // Creates and adds the chest popup
         Views.View<ChestPopupController> view = Views.load(Views.CHEST_POPUP,
@@ -133,26 +133,22 @@ final class Game {
         }
 
         // Checks if space held an enemy or chest
+        int targetX = x;
+        int targetY = y;
         if (mapData[y][x] == 1) {
-            // Goes through the enemy list
-            for (Enemy enemy : map.getEnemies()) {
-                // Checks whether the enemy's position matches the current position
-                int enemyX = enemy.getSprite().getX();
-                int enemyY = enemy.getSprite().getY();
-
-                // Checks if enemy was defeated already
-                if ((enemyX == x && enemyY == y) && !enemy.wasKilled()) {
-                    startBattle(enemy);
-                }
-            }
+            // Goes through the enemy list and checks whether the enemy's position matches the current position. If so,
+            // check if the enemy was defeated already
+            map.getEnemies().stream()
+                            .filter(e -> (e.getSprite().getX() == targetX && e.getSprite().getY() == targetY)
+                                    && !e.wasKilled())
+                            .findFirst()
+                            .ifPresent(this::startBattle);
         } else if (mapData[y][x] == 2) {
             // Goes through the chests list
-            for (Chest chest : map.getChests()) {
-                // Checks if the position (key) matches
-                if (chest.getX() == x && chest.getY() == y) {
-                    chestPopup.show(chest);
-                }
-            }
+            map.getChests().stream()
+                           .filter(c -> c.getX() == targetX && c.getY() == targetY)
+                           .findFirst()
+                           .ifPresent(chestPopup::show);
         } else {
             // Updates moving status and moves player
             player.setIsMoving(true);

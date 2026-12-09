@@ -9,14 +9,14 @@ import dev.azzybar.pathbound.item.Item;
 import dev.azzybar.pathbound.item.Slot;
 import dev.azzybar.pathbound.item.Weapon;
 
-import javafx.scene.image.Image;
-import javafx.animation.TranslateTransition;
 import javafx.animation.Interpolator;
+import javafx.animation.TranslateTransition;
+import javafx.scene.image.Image;
 import javafx.util.Duration;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.ArrayList;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -48,12 +48,8 @@ public class Player extends Entity {
         switch (action) {
             case "fight":
                 // Returns weapon's dmg or base dmg
-                Optional<Weapon> weaponOpt = getWeapon();
-                if (weaponOpt.isPresent()) {
-                    int dmg = (int) (Math.random() * weaponOpt.get().dmg()) + 1;
-                    return dmg;
-                }
-                return 5;
+                return getWeapon().map(w -> (int) (Math.random() * w.dmg()) + 1)
+                                  .orElse(5);
             default:
                 return -1;
         }
@@ -77,9 +73,7 @@ public class Player extends Entity {
         }
         
         // Updates stats regardless of the item type
-        updateDEF();
-        updateSPD();
-        updateEVA();
+        updateStats();
     }
     
     // Moves player's sprite
@@ -102,20 +96,20 @@ public class Player extends Entity {
         
         translate.play();
     }
-    
-    // Defense Formula
-    // 1 - [(1 - DR1) * (1 - DR2) * (1 - DR3) * (1 - DR4)]
-    private void updateDEF() {
-        // Tracks counts for specific sets
+
+    // General method for updating player stats regardless of what actually changed
+    private void updateStats() {
+        // Defense Formula
+        // 1 - [(1 - DR1) * (1 - DR2) * (1 - DR3) * (1 - DR4)]
         int padded = 0;
         int scale = 0;
         int chainmail = 0;
         int splinted = 0;
         int plate = 0;
-        
+
         // Counts how many pieces of armor player is wearing
         int pieces = 0;
-        
+
         // Creates a new defense stat
         double newDEF = 1;
         for (Armor piece : getArmor()) {
@@ -123,9 +117,9 @@ public class Player extends Entity {
                 // Multiples the damage modifiers passing through
                 newDEF *= (1 - piece.def());
                 pieces++;
-                
+
                 // Tracks type of armor
-                switch (piece.name()) {
+                switch (piece.attire().name().toLowerCase()) {
                     case "padded":
                         padded++;
                         break;
@@ -144,13 +138,13 @@ public class Player extends Entity {
                 }
             }
         }
-        
+
         // Checks whether full set or not
         if (pieces == 4) {
             // Gives a 10% defense bonus for a full set
             newDEF *= (1 - 0.1);
             System.out.println("+10% defense from wearing full armor");
-            
+
             // Checks if user has a specific set
             if (padded == 4) {
                 // 15% boost
@@ -158,11 +152,11 @@ public class Player extends Entity {
                 System.out.println("+15% defense from wearing padded set");
             } else if (scale == 4) {
                 // 20% boost
-                newDEF *= (1 - 0.2); 
+                newDEF *= (1 - 0.2);
                 System.out.println("+20% defense from wearing scale set");
             } else if (chainmail == 4) {
                 // 25% boost
-                newDEF *= (1 - 0.25); 
+                newDEF *= (1 - 0.25);
                 System.out.println("+25% defense from wearing chainmail set");
             } else if (splinted == 4) {
                 // 30% boost
@@ -174,45 +168,27 @@ public class Player extends Entity {
                 System.out.println("+35% defense from wearing plate set");
             }
         }
-        
+
         // Subtracts total damage to get total reduction
         newDEF = 1 - newDEF;
+
+        // Speed Formula
+        // 1 * (1 - SP1) * (1 - SP2) * (1 - SP3) * (1 - SP4)
+        double newSPD = Arrays.stream(equipment)
+                            .filter(Objects::nonNull)
+                            .mapToDouble(eq -> 1.0 - eq.spd())
+                            .reduce(1.0, (a,b) -> a * b);
+
+        // Evasion Formula
+        // 0.1 * (1 - EP1) * (1 - EP2) * (1 - EP3) * (1 - EP4)
+        double newEVA = getArmor().stream()
+                                  .mapToDouble(a -> 1.0 - a.eva())
+                                  .reduce(1.0, (a, b) -> a * b);
+
+        // Set all the stats at once
         setDEF(newDEF);
-    }
-    
-    // Speed Formula
-    // 1 * (1 - SP1) * (1 - SP2) * (1 - SP3) * (1 - SP4)
-    private void updateSPD() {
-        double newSPD = 1;
-        for (Armor piece : getArmor()) {
-            if (piece != null) {
-                // Multiples to get remaining speed
-                newSPD *= (1 - piece.spd());
-            }
-        }
-        
-        // Checks if player has a weapon
-        Optional<Weapon> weaponOpt = getWeapon();
-        if (weaponOpt.isPresent()) {
-            newSPD *= (1 - weaponOpt.get().spd());
-        }
-        
-        // Sets the new speed
         setSPD(newSPD);
-    }
-    
-    // Evasion Formula
-    // 0.1 * (1 - EP1) * (1 - EP2) * (1 - EP3) * (1 - EP4)
-    private void updateEVA() {
-        double newEVA = 0.1;
-        for (Armor piece : getArmor()) {
-            if (piece != null) {
-                newEVA *= (1 - piece.eva());
-            }
-        }
-        
-        // Updates new evasion stat
-        setEVA(newEVA);
+        setEVA(0.1 * newEVA);
     }
 
     // Helper method for finding open slots when equipping items
@@ -252,11 +228,11 @@ public class Player extends Entity {
                                 .map(Armor.class::cast)
                                 .findFirst();
     }
-    public Armor[] getArmor() {
-        return Stream.of(Slot.HEAD, Slot.BODY, Slot.ARMS, Slot.LEGS)
-                     .map(this::getArmor)
-                     .map(opt -> opt.orElse(null))
-                     .toArray(Armor[]::new);
+    public List<Armor> getArmor() {
+        return Arrays.stream(equipment)
+                     .filter(Armor.class::isInstance)
+                     .map(Armor.class::cast)
+                     .toList();
     }
     
     // Setters

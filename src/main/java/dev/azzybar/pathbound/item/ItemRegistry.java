@@ -4,8 +4,8 @@
 package dev.azzybar.pathbound.item;
 
 import java.io.IOException;
-import java.util.List;
 import java.util.ArrayList;
+import java.util.List;
 
 public final class ItemRegistry {
     private static List<Item> items = new ArrayList<Item>();

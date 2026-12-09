@@ -2,23 +2,24 @@
 // SPDX-License-Identifier: Apache-2.0
 
 package dev.azzybar.pathbound.ui;
-import dev.azzybar.pathbound.Config;
-import dev.azzybar.pathbound.internal.Images;
+
 import dev.azzybar.pathbound.internal.BattleEncounter;
-import dev.azzybar.pathbound.internal.Player;
 import dev.azzybar.pathbound.internal.Enemy;
+import dev.azzybar.pathbound.internal.Images;
+import dev.azzybar.pathbound.internal.Player;
+import dev.azzybar.pathbound.Config;
 
 // To use battle-view.fxml
-import javafx.fxml.FXML;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
+import javafx.beans.binding.Bindings;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.fxml.FXML;
+import javafx.geometry.Insets;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.geometry.Insets;
-import javafx.beans.binding.Bindings;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 
 public final class BattleViewController {
     // Information specific to current encounter

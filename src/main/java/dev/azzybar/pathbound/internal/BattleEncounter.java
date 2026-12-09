@@ -2,11 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 package dev.azzybar.pathbound.internal;
-import dev.azzybar.pathbound.Config;
 
 import javafx.animation.PauseTransition;
 import javafx.util.Duration;
-import javafx.event.ActionEvent;
 import java.util.function.BiConsumer;
 /**
  * This is mean to be an associaton class, a regular class

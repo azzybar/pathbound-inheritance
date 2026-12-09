@@ -2,24 +2,25 @@
 // SPDX-License-Identifier: Apache-2.0
 
 package dev.azzybar.pathbound.ui;
-import dev.azzybar.pathbound.internal.Player;
+
 import dev.azzybar.pathbound.internal.Chest;
-import dev.azzybar.pathbound.item.Item;
+import dev.azzybar.pathbound.internal.Player;
 import dev.azzybar.pathbound.item.Armor;
-import dev.azzybar.pathbound.item.Weapon;
+import dev.azzybar.pathbound.item.Item;
 import dev.azzybar.pathbound.item.Slot;
+import dev.azzybar.pathbound.item.Weapon;
 
 // Connecting to and using chest-popup.fxml
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.scene.Node;
-import javafx.scene.layout.Pane;
-import javafx.scene.layout.TilePane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.event.ActionEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.VBox;
+import javafx.scene.Node;
 
+import java.util.Arrays;
 import java.util.Optional;
 
 public final class ChestPopupController {
@@ -46,7 +47,6 @@ public final class ChestPopupController {
     // Configures popup for specific chest
     public void show(Chest chest) {
         this.chest = chest;
-        this.item = chest.getItem();
 
         // Keeps tracking for swapping equiment
         boolean itemConflict = false;
@@ -54,10 +54,12 @@ public final class ChestPopupController {
         // Set up popup before displaying
         lines[0].setVisible(true);
         close.setVisible(true);
-        if (chest.wasOpened()) {
+        if (chest.getItem().isEmpty()) {
             System.out.println("Chest was already opened");
             lines[0].setText("You already opened this chest");
         } else {
+            this.item = chest.getItem().get();
+
             // Finds which subclass the item is
             if (item instanceof Armor) {
                 Armor chestArmor = (Armor) item;
@@ -113,7 +115,7 @@ public final class ChestPopupController {
                 lines[2].setText("Do you wish to switch?");
                 lines[2].setVisible(true);
                 swap.setVisible(true);
-            } else if (!chest.wasOpened()) {
+            } else {
                 take.setVisible(true);
             }
         }
@@ -152,9 +154,7 @@ public final class ChestPopupController {
                      .map(Label.class::cast)
                      .toArray(Label[]::new);
 
-        for (Label line : lines) {
-            line.setVisible(false);
-        }
+        Arrays.stream(lines).forEach(line -> line.setVisible(false));
     }
 
     // Simple recursive helper function to binding properties

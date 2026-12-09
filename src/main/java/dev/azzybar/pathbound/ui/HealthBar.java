@@ -4,12 +4,12 @@
 package dev.azzybar.pathbound.ui;
 
 // JavaFX components that make up the health bar
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.HBox;
 import javafx.scene.control.Label;
-import javafx.scene.shape.Rectangle;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
+import javafx.scene.shape.Rectangle;
 
 // Extends VBox so it can be declared in fxml files
 public final class HealthBar extends HBox {

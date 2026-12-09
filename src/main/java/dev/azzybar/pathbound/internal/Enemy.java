@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 package dev.azzybar.pathbound.internal;
+
 import dev.azzybar.pathbound.item.Weapon;
 
-import javafx.scene.image.Image;
 import javafx.scene.effect.ColorAdjust;
+import javafx.scene.image.Image;
 public class Enemy extends Entity {
     // Holds name (type), weapon, and defeat status
     private final String name;

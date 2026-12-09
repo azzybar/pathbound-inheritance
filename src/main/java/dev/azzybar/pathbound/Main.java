@@ -2,18 +2,19 @@
 // SPDX-License-Identifier: Apache-2.0
 
 package dev.azzybar.pathbound;
+
 import dev.azzybar.pathbound.internal.Images;
 
 // Required for setting up the application
 import javafx.application.Application;
-import javafx.stage.Stage;
-import javafx.stage.StageStyle;
-import javafx.scene.Scene;
-import javafx.scene.Group;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.Cursor;
+import javafx.scene.Group;
+import javafx.scene.Scene;
+import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 
 // For dynamic window scaling via integer scaling
 import javafx.beans.binding.Bindings;
@@ -22,8 +23,8 @@ import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 
 // Used for initial loading of embedded resources
-import java.io.IOException;
 import java.io.InputStream;
+import java.io.IOException;
 import java.util.Objects;
 
 public final class Main extends Application {

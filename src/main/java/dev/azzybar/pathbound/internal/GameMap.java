@@ -2,33 +2,34 @@
 // SPDX-License-Identifier: Apache-2.0
 
 package dev.azzybar.pathbound.internal;
-import dev.azzybar.pathbound.Config;
-import dev.azzybar.pathbound.item.ItemRegistry;
-import dev.azzybar.pathbound.item.Item;
+
 import dev.azzybar.pathbound.item.Armor;
-import dev.azzybar.pathbound.item.Weapon;
+import dev.azzybar.pathbound.item.Item;
+import dev.azzybar.pathbound.item.ItemRegistry;
 import dev.azzybar.pathbound.item.Slot;
+import dev.azzybar.pathbound.item.Weapon;
+import dev.azzybar.pathbound.Config;
 
 // Creating the map tiles and spprites
-import javafx.scene.layout.GridPane;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.layout.GridPane;
 
 // Used for setting up the map
-import java.io.IOException;
-import java.io.InputStream;
 import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.stream.Stream;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 // For map images and setting up lists
-import java.util.Map;
-import java.util.HashMap;
-import java.util.List;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 public class GameMap {
     // Information regarding map and tile data
@@ -192,31 +193,31 @@ public class GameMap {
 
     // Return and ensure fair distribution of chest items
     private List<Item> randomizeChestItems(int numOfChests) {
-        List<Item> itemPool = new ArrayList<Item>(ItemRegistry.getAll());
+        List<Item> itemPool = new ArrayList<Item>(ItemRegistry.getAllEquippable());
         Collections.shuffle(itemPool);
 
         // Half chests contain armor, other weapons
         List<Item> chestItems = new ArrayList<Item>();
         int targetArmor = Math.max(4, Math.ceilDiv(numOfChests, 2));
-        int armorCount = 0;
-        int weaponCount = 0;
 
         // Guarantee at least a piece for each armor slot
         for (Slot slot : Slot.armorSlots()) {
-            for (int i = 0; i < itemPool.size(); i++) {
-                if (itemPool.get(i) instanceof Armor armor && armor.slot() == slot) {
-                    chestItems.add(itemPool.remove(i));
-                    armorCount++;
-                    break;
-                }
-            }
+            itemPool.stream()
+                    .filter(i -> i instanceof Armor a && a.slot() == slot)
+                    .findFirst()
+                    .ifPresent(p -> {
+                        itemPool.remove(p);
+                        chestItems.add(p);
+                    });
         }
+        int armorCount = chestItems.size();
+        int weaponCount = 0;
 
         // Balance out the remaining items
         while (chestItems.size() != numOfChests) {
             // Restock items if empty
             if (itemPool.isEmpty()) {
-                itemPool = new ArrayList<Item>(ItemRegistry.getAll());
+                itemPool.addAll(ItemRegistry.getAllEquippable());
                 Collections.shuffle(itemPool);
             }
             Item item = itemPool.remove(0);
@@ -270,12 +271,10 @@ public class GameMap {
         }
         
         // Counts how many directions are walkable (should be at least 1)
-        int openPaths = 0;
-        for (boolean value : walkable.values()) {
-            if (value) {
-                openPaths++;
-            }
-        }
+        int openPaths = (int) walkable.values()
+                                     .stream()
+                                     .filter(Boolean::booleanValue)
+                                     .count();
         
         // Narrows path options
         int r = 0;
@@ -406,13 +405,15 @@ public class GameMap {
             
         // Creates a stream
         try (Stream<Path> stream = Files.walk(dir)) {
-            List<Path> files = stream
-                .filter(p -> !Files.isDirectory(p))
-                .filter(p -> p.getFileName().toString().toLowerCase().endsWith(Config.IMAGE_EXT))
-                .toList();
-            for (Path file : files) {
-                processImage(file, (type.equals("map") ? "map" : "sprite"));
-            }
+            stream.filter(Files::isRegularFile)
+                  .filter(p -> p.getFileName().toString().toLowerCase().endsWith(Config.IMAGE_EXT))
+                  .forEach(f -> {
+                      try {
+                          processImage(f, type);
+                      } catch (IOException e) {
+                          throw new RuntimeException(e);
+                      }
+                  });
         }
 
         System.out.printf("\u001B[92mSuccessfully loaded %s\u001B[0m\n", (type.equals("map") ? "map tiles" : "sprites"));
