@@ -23,9 +23,7 @@ import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 
 // Used for initial loading of embedded resources
-import java.io.InputStream;
 import java.io.IOException;
-import java.util.Objects;
 
 public final class Main extends Application {
     // Allows for starting new games
@@ -50,11 +48,7 @@ public final class Main extends Application {
         // Sets stage and title
         stage.setTitle(Config.TITLE);
         stage.setScene(this.scene);
-        String iconPath = "/styles/icons/icon.png";
-        try (InputStream is = Main.class.getResourceAsStream(iconPath)) {
-            Objects.requireNonNull(is, "Image InputStream cannot be null");
-            stage.getIcons().add(Images.load(is));
-        }
+        stage.getIcons().add(Images.load(Config.ICONS_DIR + "icon.png"));
 
         // Run whenever stage or scene changes
         ChangeListener<Number> borderListener = getBorderListener(stage);

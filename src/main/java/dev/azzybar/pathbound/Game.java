@@ -20,11 +20,7 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 
-import java.io.InputStream;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.Objects;
 
 final class Game {
     private final Runnable onNewGame;
@@ -45,11 +41,7 @@ final class Game {
         this.overworldSet.managedProperty().bind(this.overworldSet.visibleProperty());
 
         // Creates player
-        Path playerPath = Config.APP_DIR.resolve("sprites", "player", "player" + Config.IMAGE_EXT);
-        try (InputStream is = Files.newInputStream(playerPath)) {
-            Objects.requireNonNull(is, "Image InputStream cannot be null");
-            this.player = new Player(Images.load(is), 1, 14);
-        }
+        this.player = new Player(Images.load(Config.IMAGES_DIR + "sprites/player.png"), 1, 14);
 
         // Wrap player and map in group and add to overworld
         this.world = new Group(this.map.getView(), this.player.getSprite().getContainer());

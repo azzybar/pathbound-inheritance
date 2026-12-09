@@ -18,7 +18,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.stream.Stream;
 
 public class Player extends Entity {
     // Player's moving status
@@ -37,10 +36,7 @@ public class Player extends Entity {
     // Constructor
     public Player(Image image, int x, int y) {
         super(image, x, y);
-
         this.isMoving = false;
-        // this.armor = new Armor[4];
-        // this.weapon = null;
     }
     
     // For battle encounters

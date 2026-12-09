@@ -8,6 +8,7 @@ import dev.azzybar.pathbound.item.Item;
 import dev.azzybar.pathbound.item.ItemRegistry;
 import dev.azzybar.pathbound.item.Slot;
 import dev.azzybar.pathbound.item.Weapon;
+import dev.azzybar.pathbound.Assets;
 import dev.azzybar.pathbound.Config;
 
 // Creating the map tiles and spprites
@@ -15,16 +16,8 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.GridPane;
 
-// Used for setting up the map
-import java.io.BufferedReader;
-import java.io.InputStream;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.Objects;
-import java.util.stream.Stream;
-
 // For map images and setting up lists
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -32,6 +25,10 @@ import java.util.List;
 import java.util.Map;
 
 public class GameMap {
+    // Manifest file for sprites and data regarding map tiles
+    private static final String MANIFEST_PATH = Config.IMAGES_DIR + "manifest.txt";
+    private static final String MAP_DATA_PATH = Config.DATA_DIR + "map-tiles.txt";
+
     // Information regarding map and tile data
     private final GridPane map;
     private final int[][] mapData;
@@ -70,8 +67,7 @@ public class GameMap {
         this.enemies = new ArrayList<Enemy>();
         
         // Setup methods
-        loadImages("map");
-        loadImages("sprites");
+        loadImages();
         createMap();
     }
     
@@ -95,30 +91,22 @@ public class GameMap {
          * So [0][1] would return 1; however, that would
          * translate to x = 0, y = 1, which is 0 in the array
          */
-        Path mapPath = Config.APP_DIR.resolve("maps", "map-tiles.txt");
-        System.out.println("Retrieving map data from: \u001B[36m" + mapPath + "\u001B[0m");
+        System.out.println("Retrieving map data from: \u001B[36m" + MAP_DATA_PATH + "\u001B[0m");
+        List<String> lines = Assets.readLines(MAP_DATA_PATH);
         
         // Assigns each tile's image value, reader auto-closes
         int numOfChests = 0;
-        try (BufferedReader br = Files.newBufferedReader(mapPath)) {
-            String line;
-            for (int row = 0; row < Config.HEIGHT; row++) {
-                // Checks that there is a line to read
-                if ((line = br.readLine()) != null) {
-                    // Creates a String array of the data
-                    int index = 0;
-                    String[] data = line.split(" ");
-                    
-                    // Goes through each number and adds it
-                    for (int col = 0; col < Config.WIDTH; col++) {
-                        mapData[row][col] = Integer.parseInt(data[index]);
-                        
-                        // Checks and keeps track of chests
-                        if (mapData[row][col] == 2) {
-                            numOfChests++;
-                        }
-                        index++;
-                    }
+        for (int row = 0; row < Config.HEIGHT; row++) {
+            // Creates a String array of the data
+            String[] data = lines.get(row).split(" ");
+
+            // Goes through each number and adds it
+            for (int col = 0; col < Config.WIDTH; col++) {
+                mapData[row][col] = Integer.parseInt(data[col]);
+
+                // Checks and keeps track of chests
+                if (mapData[row][col] == 2) {
+                    numOfChests++;
                 }
             }
         }
@@ -390,55 +378,30 @@ public class GameMap {
     }
     
     // Loads map tiles and entity sprites
-    private void loadImages(String type) throws IOException {
-        Path dir = null;
-        if (type.equals("map")) {
-            // Loads all map tiles
-            dir = Config.APP_DIR.resolve("maps", "images");
-        } else {
-            // Loads all enemy sprites
-            dir = Config.APP_DIR.resolve("sprites", "enemies");
+    private void loadImages() throws IOException {
+        System.out.printf("Loading images from: \u001B[36m" + MANIFEST_PATH + "\u001B[0m\n");
+        for (String file : Assets.readLines(MANIFEST_PATH)) {
+            processImage(file);
         }
-        System.out.printf("Loading %s from: \u001B[36m%s\u001B[0m\n", 
-            (type.equals("map") ? "map tiles" : "sprites"),
-            dir);
-            
-        // Creates a stream
-        try (Stream<Path> stream = Files.walk(dir)) {
-            stream.filter(Files::isRegularFile)
-                  .filter(p -> p.getFileName().toString().toLowerCase().endsWith(Config.IMAGE_EXT))
-                  .forEach(f -> {
-                      try {
-                          processImage(f, type);
-                      } catch (IOException e) {
-                          throw new RuntimeException(e);
-                      }
-                  });
-        }
-
-        System.out.printf("\u001B[92mSuccessfully loaded %s\u001B[0m\n", (type.equals("map") ? "map tiles" : "sprites"));
+        System.out.printf("\u001B[92mSuccessfully loaded images\u001B[0m\n");
     }
     
     // For processing and sorting images
-    private void processImage(Path path, String type) throws IOException {
+    private void processImage(String path) throws IOException {
         // Cuts name to just a descriptor
-        String name = path.getFileName().toString();
-        name = name.substring(0, name.indexOf(Config.IMAGE_EXT));
-
-        // Skip loading chest image
-        if (name.equals("chest")) { return; }
+        int slash = path.indexOf('/');
+        int dot = path.lastIndexOf('.');
+        String folder = path.substring(0, slash);
+        String name = path.substring(slash + 1, dot);
         
         // Adds to hash map
-        try (InputStream is = Files.newInputStream(path)) {
-            Objects.requireNonNull(is, "Image InputStream cannot be null");
-            Image image = Images.load(is);
-            if (type.equals("map")) {
-                // Adds to map hash
-                mapTiles.put(name, image);
-            } else {
-                // Adds to sprite hash
-                sprites.put(name, image);
-            }
+        Image image = Images.load(Config.IMAGES_DIR + path);
+        if (folder.equals("tiles")) {
+            // Adds to tiles map
+            mapTiles.put(name, image);
+        } else {
+            // Adds to sprite map
+            sprites.put(name, image);
         }
     }
     

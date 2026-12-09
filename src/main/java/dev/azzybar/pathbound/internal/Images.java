@@ -3,6 +3,7 @@
 
 package dev.azzybar.pathbound.internal;
 
+import dev.azzybar.pathbound.Assets;
 import dev.azzybar.pathbound.Config;
 
 // Scaling images during battles
@@ -14,6 +15,7 @@ import javafx.scene.image.WritableImage;
 
 // For loading assets
 import java.io.InputStream;
+import java.io.IOException;
 
 public final class Images {
     // Sprites should be smaller than tile size
@@ -25,6 +27,13 @@ public final class Images {
 
     // Prevents other classes from instantiating this
     private Images() {}
+
+    // Convenience method which automatically calls Assets.stream()
+    public static Image load(String path) throws IOException {
+        try (InputStream is = Assets.stream(path)) {
+            return load(is);
+        }
+    }
 
     // Handles loading both embedded and dynamic images
     public static Image load(InputStream is) {

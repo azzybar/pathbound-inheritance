@@ -16,7 +16,7 @@ public final class Config {
     // Fixed paths for bundled resources
     public static final String DATA_DIR = "/data/";
     public static final String FONTS_DIR = "/fonts/";
-    public static final String FXML_DIR="/fxml/";
+    public static final String FXML_DIR = "/fxml/";
     public static final String ICONS_DIR = "/icons/";
     public static final String IMAGES_DIR = "/images/";
     public static final String CSS_PATH = Assets.url("/css/stylesheet.css").toExternalForm();

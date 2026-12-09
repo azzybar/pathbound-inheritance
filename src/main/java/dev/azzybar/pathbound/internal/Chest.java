@@ -15,15 +15,11 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.Pane;
 
 // Loading the image to the chest
-import java.io.InputStream;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.Objects;
 import java.util.Optional;
 
 public class Chest {
-    private static final Path PATH = Config.APP_DIR.resolve("maps", "images", "chest" + Config.IMAGE_EXT);
+    private static final String CHEST_PATH = Config.IMAGES_DIR + "tiles/chest.png";
     
     // Container holding chest image
     private final ImageView view;
@@ -39,12 +35,9 @@ public class Chest {
         this.item = item;
 
         // Load chest image
-        try (InputStream is = Files.newInputStream(PATH)) {
-            Objects.requireNonNull(is, "Image InputStream cannot be null");
-            Image image = Images.load(is);
-            this.view = Images.createView(image, Config.TILE_SIZE);
-            this.container = new Pane(this.view);
-        }
+        Image image = Images.load(CHEST_PATH);
+        this.view = Images.createView(image, Config.TILE_SIZE);
+        this.container = new Pane(this.view);
 
         // Sets position of chest on map
         this.x = x;
