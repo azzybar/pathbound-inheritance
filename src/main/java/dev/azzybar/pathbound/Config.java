@@ -3,12 +3,7 @@
 
 package dev.azzybar.pathbound;
 
-// For getting paths
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.net.URISyntaxException;
-
-// Gets module version is set
+// For getting paths and module version
 import java.lang.module.ModuleDescriptor;
 import java.util.Optional;
 
@@ -18,13 +13,13 @@ public final class Config {
     public static final String TITLE = resolveVersion().map(v -> NAME + " (v" + v + ")")
                                                        .orElse(NAME + " (dev)");
 
-    // For getting styles, and dynamic and embedded assets
-    public static final Path APP_DIR = resolveAppDir();
-    public static final String CSS_PATH = Config.class.getResource("/styles/stylesheet.css").toExternalForm();
-
-    // File extensions regarding items and image files
-    public static final String ITEM_EXT = ".txt";
-    public static final String IMAGE_EXT = ".png";
+    // Fixed paths for bundled resources
+    public static final String DATA_DIR = "/data/";
+    public static final String FONTS_DIR = "/fonts/";
+    public static final String FXML_DIR="/fxml/";
+    public static final String ICONS_DIR = "/icons/";
+    public static final String IMAGES_DIR = "/images/";
+    public static final String CSS_PATH = Assets.url("/css/stylesheet.css").toExternalForm();
 
     // Information about tile size and map dimensions
     public static final int TILE_SIZE = 32;
@@ -42,29 +37,6 @@ public final class Config {
 
     // Prevents outside instantiation
     private Config() {}
-
-    // Gets the root path depending on how it's launched
-    private static Path resolveAppDir() {
-        // If launched after jpackage
-        String appDir = System.getProperty("app.dir");
-        if (appDir != null) {
-            return Path.of(appDir).toAbsolutePath();
-        }
-
-        // If launched after creating jar file
-        try {
-            Path codeLocation = Path.of(Config.class.getProtectionDomain()
-                                               .getCodeSource()
-                                               .getLocation()
-                                               .toURI());
-            if (Files.isRegularFile(codeLocation)) {
-                return codeLocation.getParent();
-            }
-        } catch (URISyntaxException e) {}
-
-        // Running from the compiled class files
-        return Path.of("").toAbsolutePath();
-    }
 
     // Retrieves module version
     private static Optional<String> resolveVersion() {
