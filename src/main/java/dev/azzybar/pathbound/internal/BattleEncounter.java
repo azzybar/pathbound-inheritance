@@ -17,6 +17,10 @@ import java.util.function.BiConsumer;
  * the battle manager for handling turn order.
  */
 public class BattleEncounter {
+    // # of times player must use PRAY in a row for it to work
+    private static final int REQUIRED_PIETY = 3;
+    private int piety;
+
     // Functions to call on end and update
     private final Runnable onBattleEnd;
     private BiConsumer<String, Boolean> onUIUpdate;
@@ -27,6 +31,9 @@ public class BattleEncounter {
     
     // 0 = Player's turn, 1 = Enemy's turn
     private int turnOrder;
+
+    // For displaying action results
+    private String actionResult;
     
     // Constructor
     public BattleEncounter(Player player, Enemy enemy, Runnable onBattleEnd) {
@@ -41,6 +48,7 @@ public class BattleEncounter {
 
         this.player = player;
         this.enemy = enemy;
+        this.piety = 0;
     }
     
     public void start() {
@@ -62,32 +70,75 @@ public class BattleEncounter {
         // Changes turn order
         turnOrder = 1;
         
-        if (action.equals("fight")) {
-            // Player takes turn
-            player.fight(enemy);
-            
-            // Checks entities' health again
-            if (player.getHp() <= 0 || enemy.getHp() <= 0) {
-                end();
-                return;
+        double waitTime;
+        switch (action) {
+            case "fight" -> {
+                // Reset piety
+                if (piety > 0) {
+                    piety = 0;
+                System.out.println("Player's piety has been reset");
+                }
+
+                // Player takes turn
+                player.fight(enemy);
+
+                // Checks entities' health again
+                if (player.getHp() <= 0 || enemy.getHp() <= 0) {
+                    end();
+                    return;
+                }
+
+                // Sets things for transitioning
+                waitTime = 1.5;
+                actionResult = "You attack the "
+                    + enemy.getName() + " with your "
+                    + player.getWeapon().map(Weapon::name).orElse("fists")
+                    + '.';
             }
-            onUIUpdate.accept("You attack the " + enemy.getName()
-                + " with your " + player.getWeapon().map(Weapon::name).orElse("fists"), true);
-        } else if (action.equals("item")) {
-            int value = player.useItem(item);
-            onUIUpdate.accept("You used a " + item.name() + " and restored " + value + " of your health", true);
-        } else if (action.equals("guard")) {
-            player.guard();
-            onUIUpdate.accept("You prepare yourself for incoming damange", true);
+            case "guard" -> {
+                int value = player.useItem(item);
+
+                // Sets things for transitioning
+                waitTime = 1.5;
+                actionResult = "You used a " + item.name() + " and restored " + value + " of your health.";
+            }
+            case "item" -> {
+                player.guard();
+
+                // Sets things for transitioning
+                waitTime = 3;
+                actionResult = "You prepare yourself for incoming damange.";
+            }
+            case "pray" -> {
+                // UI text changes depending on amount of piety
+                piety++;
+                System.out.println("Player's current piety: " + piety);
+
+                // Sets things for transitioning
+                waitTime = 3.5;
+                actionResult = switch (piety) {
+                    case 1 -> "You trace the sign of the cross against your body and silently plea for mercy. But no one answers.";
+                    case 2 -> "You lips quiver as you recite an Ave Maria, hoping to receive some grace. Yet you still stand, mortal and weak.";
+                    case REQUIRED_PIETY -> "Loudly, you say a Pater Noster\u2014your cry for salvation has been answered!";
+                    default -> "";
+                };
+            }
+            default -> throw new RuntimeException();
         }
+        onUIUpdate.accept(actionResult, true);
         
-        double waitTime = (action.equals("fight") || action.equals("guard")) ? 1.5 : 3;
         PauseTransition pause = new PauseTransition(Duration.seconds(waitTime));
         pause.setOnFinished(_ -> {
-            // Switches control to enemy
-            System.out.println("\u001B[36mSwitching to enemy\u001B[0m");
-            onUIUpdate.accept("Enemy's turn.", true);
-            handleEnemyTurn();
+            // Check if the enemy was defeated through prayers
+            if (piety == REQUIRED_PIETY) {
+                end();
+                return;
+            } else {
+                // Switches control to enemy
+                System.out.println("\u001B[36mSwitching to enemy\u001B[0m");
+                onUIUpdate.accept("Enemy's turn.", true);
+                handleEnemyTurn();
+            }
         });
         pause.play();
     }
@@ -105,11 +156,12 @@ public class BattleEncounter {
             : "fight";
         if (enemyTurn.equals("fight")) {
             enemy.fight(player);
-            onUIUpdate.accept("The " + enemy.getName() + " lunges at you with their " + enemy.getWeapon().name(), true);
+            actionResult = "The " + enemy.getName() + " lunges at you with their " + enemy.getWeapon().name() + '.';
         } else {
             enemy.guard();
-            onUIUpdate.accept("The " + enemy.getName() + " steels itself and waits for your attack", true);
+            actionResult = "The " + enemy.getName() + " steels itself and waits for your attack.";
         }
+        onUIUpdate.accept(actionResult, true);
         
         // Checks entities' health again
         if (player.getHp() <= 0 || enemy.getHp() <= 0) {
@@ -131,15 +183,21 @@ public class BattleEncounter {
     // Ends battle (regardless of who lost)
     private void end() {
         // Checks who died
-        if (enemy.getHp() == 0) {
-            // Visual for the player
-            String enemyItemDrop = "You have killed the "
-                + enemy.getName() + ". Within its corpse holds a "
-                + enemy.getItemDrop().name() + ". "
-                + ((player.getInventory().contains(enemy.getItemDrop())
-                    ? "However you already possess one."
-                    : "You pull it out of fresh blood."));
-            onUIUpdate.accept(enemyItemDrop, false);
+        if (enemy.getHp() == 0 || piety == REQUIRED_PIETY) {
+            // Visual for the player (changes depending on how the player defeated the enemy)
+            boolean hasItem = player.getInventory().contains(enemy.getItemDrop());
+            String enemyItemDrop = enemy.getItemDrop().name();
+            String enemyDefeatText;
+            if (piety == 3) {
+                enemyDefeatText = "The " + enemy.getName()
+                    + " flees into the darkness. Dropping to the ground, you spot a " + enemyItemDrop
+                    + ". " + (hasItem ? "However you already possess one." : "You pick it up.");
+            } else {
+                enemyDefeatText = "You have killed the "
+                    + enemy.getName() + ". Within its corpse holds a " + enemyItemDrop + ". "
+                    + (hasItem ? "However you already possess one." : "You pull it out of fresh blood.");
+            }
+            onUIUpdate.accept(enemyDefeatText, false);
 
             // Prints to console and updates enemy
             System.out.println("Player has defeated " + enemy.getName());

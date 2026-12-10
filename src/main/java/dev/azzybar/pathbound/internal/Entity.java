@@ -62,6 +62,7 @@ public abstract class Entity {
         if (dmg <= 0) { throw new RuntimeException(); }
 
         // Determines when entity dodges
+        double chance = Math.random();
         if (EVA > chance) {
             System.out.println(name + " dodged attack.");
         } else {

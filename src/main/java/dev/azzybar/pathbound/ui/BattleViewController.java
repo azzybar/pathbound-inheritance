@@ -110,6 +110,7 @@ public final class BattleViewController {
     @FXML
     private void onPrayAction() {
         hideItemMenu();
+        encounter.handleAction("pray", null);
     }
 
     @FXML
