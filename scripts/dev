@@ -15,6 +15,9 @@ DESCRIPTION="Pathbound: Inheritance - Originally a high school project made unde
 APP_NAME="pathbound"
 VERSION="0.4.0"
 
+# Channel name for the itch version
+ITCH_NAME="${USER}/pathbound-inheritance:linux"
+
 # Used when testing locally and during packaging
 MAIN_MODULE="dev.azzybar.pathbound"
 MAIN_CLASS="${MAIN_MODULE}.Main"
@@ -174,16 +177,27 @@ clean_jre() {
     echo "Done."
 }
 
+# Specifically for maintaining the itch version
+itch_status() {
+    butler status "${ITCH_NAME}"
+}
+
+itch_update() {
+    butler push "${APP_IMAGE_DIR}" "${ITCH_NAME}" --userversion "${VERSION}"
+}
+
 # Start interactive prompt in case no arguments passed
 if [[ -z "${1:-}" ]]; then
-    echo "1) compile-run    Compile & launch directly"
-    echo "2) compile        Compile classes only"
-    echo "3) package        Full build (jar + app-image + tar.gz)"
-    echo "4) run            Launch compiled files"
-    echo "5) run-app        Launch app image"
-    echo "6) cleanup    Remove build artifacts (preserves JRE)"
-    echo "7) clean-jre  Remove custom JRE"
-    echo "8) purge      Remove build artifacts and JRE"
+    echo "0) compile-run    Compile & launch directly"
+    echo "1) compile        Compile classes only"
+    echo "2) package        Full build (jar + app-image + tar.gz)"
+    echo "3) run            Launch compiled files"
+    echo "4) run-app        Launch app image"
+    echo "5) cleanup        Remove build artifacts (preserves JRE)"
+    echo "6) clean-jre      Remove custom JRE"
+    echo "7) purge          Remove build artifacts and JRE"
+    echo "8) itch-status    Check game status on itch"
+    echo "9) itch-update    Update game on itch"
     read -rp "Choice [1-8|name]: " action
 else
     action="${1}"
@@ -192,34 +206,40 @@ fi
 
 # Execute the chosen action
 case "${action}" in
-    1|compile-run|cr)
+    0|compile-run|cr)
         compile
         run "${@}"
         ;;
-    2|compile|c)
+    1|compile|c)
         compile
         ;;
-    3|package|build|p|b)
+    2|package|build|p|b)
         package
         ;;
-    4|run|r)
+    3|run|r)
         run "${@}"
         ;;
-    5|run-app|app|ra)
+    4|run-app|app|ra)
         run-app "${@}"
         ;;
-    6|cleanup|clean|cl)
+    5|cleanup|clean|cl)
         cleanup
         ;;
-    7|clean-jre|jre|cj)
+    6|clean-jre|jre|cj)
         clean_jre
         ;;
-    8|purge|pg)
+    7|purge|pg)
         cleanup
         clean_jre
+        ;;
+    8|itch-status|is)
+        itch_status
+        ;;
+    9|itch-update|iu)
+        itch_update
         ;;
     *)
-        echo "Usage: ${0} [compile-run|compile|package|run|run-app|cleanup|clean-jre|purge]"
+        echo "Usage: ${0} [compile-run|compile|package|run|run-app|cleanup|clean-jre|purge|itch-status|itch-update]"
         exit 1
         ;;
 esac
