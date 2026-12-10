@@ -58,39 +58,35 @@ public abstract class Entity {
 
     // In response to battle attacks
     protected void takeDmg(int dmg) {
-        if (dmg > 0) {
-            // Determines when entity dodges
-            double chance = Math.random();
-            if (EVA > chance) {
-                System.out.println(name + " dodged attack.");
-            } else {
-                int totalDmg = (int) (dmg * (1.0 - DEF));
+        // Damage should never be 0
+        if (dmg <= 0) { throw new RuntimeException(); }
 
-                // If entity is guarding, reduce by 40%
-                if (guarding) {
-                    totalDmg = (int) (totalDmg * (1.0 - 0.4));
-                }
+        // Determines when entity dodges
+        if (EVA > chance) {
+            System.out.println(name + " dodged attack.");
+        } else {
+            int totalDmg = (int) (dmg * (1.0 - DEF));
 
-                // Sets a minimum of 1 dmg
-                totalDmg = Math.max(totalDmg, 1);
-                hp -= totalDmg;
+            // If entity is guarding, reduce by 40%
+            if (guarding) { totalDmg = (int) (totalDmg * (1.0 - 0.4)); }
 
-                // Checks to make sure health isn't negative
-                hp = Math.max(hp, 0);
+            // Sets a minimum of 1 dmg
+            totalDmg = Math.max(totalDmg, 1);
+            hp -= totalDmg;
 
-                String reducedDmgLog = "Reduced damage to " + totalDmg;
-                if (guarding) {
-                    reducedDmgLog += " (+20% guard defense)";
-                }
+            // Checks to make sure health isn't negative
+            hp = Math.max(hp, 0);
 
-                System.out.println(name + " received " + dmg + " damage");
-                if (DEF != 0 || guarding) {
-                    System.out.println(reducedDmgLog);
-                }
-                System.out.println(name + " new health: " + hp + " (-" + totalDmg + ")");
+            String reducedDmgLog = "Reduced damage to " + totalDmg;
+            if (guarding) { reducedDmgLog += " (+20% guard defense)"; }
+
+            System.out.println(name + " received " + dmg + " damage");
+            if (DEF != 0 || guarding) {
+                System.out.println(reducedDmgLog);
             }
-            guarding = false;
+            System.out.println(name + " new health: " + hp + " (-" + totalDmg + ")");
         }
+        guarding = false;
     }
     
     // Getters

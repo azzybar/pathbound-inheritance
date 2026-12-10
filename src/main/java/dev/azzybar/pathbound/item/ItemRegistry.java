@@ -18,7 +18,7 @@ public final class ItemRegistry {
         return items.stream()
                     .filter(type::isInstance)
                     .map(type::cast)
-                    .filter(item -> item.name().equalsIgnoreCase(name))
+                    .filter(i -> i.name().equalsIgnoreCase(name))
                     .findFirst()
                     .orElseThrow(() -> new RuntimeException());
     }
@@ -43,14 +43,10 @@ public final class ItemRegistry {
     }
 
     // Calls the same method in ItemLoader
-    public static void loadAll() throws IOException {
-        ItemLoader.loadAll();
-    }
+    public static void loadAll() throws IOException { ItemLoader.loadAll(); }
 
     // Adds item to list if not already added
     static void register(Item item) {
-        if (!items.contains(item)) {
-            items.add(item);
-        }
+        if (!items.contains(item)) { items.add(item); }
     }
 }

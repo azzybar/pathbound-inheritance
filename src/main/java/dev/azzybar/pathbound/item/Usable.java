@@ -18,9 +18,7 @@ Can only hold 1 of each item
 public record Usable(String name, boolean consumable, double value, String description) implements Item {
     // value must be between 0-1.0, inclusive
     public Usable {
-        if (value <= 0 || value > 1.0) {
-            throw new RuntimeException();
-        }
+        if (value <= 0 || value > 1.0) { throw new RuntimeException(); }
     }
 
     // For printing stats in the chest popup

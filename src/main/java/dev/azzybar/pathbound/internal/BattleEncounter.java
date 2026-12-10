@@ -4,6 +4,7 @@
 package dev.azzybar.pathbound.internal;
 
 import dev.azzybar.pathbound.item.Usable;
+import dev.azzybar.pathbound.item.Weapon;
 
 import javafx.animation.PauseTransition;
 import javafx.util.Duration;
@@ -71,7 +72,7 @@ public class BattleEncounter {
                 return;
             }
             onUIUpdate.accept("You attack the " + enemy.getName()
-                + " with your " + player.getWeapon().map(weapon -> weapon.name()).orElse("fists"), true);
+                + " with your " + player.getWeapon().map(Weapon::name).orElse("fists"), true);
         } else if (action.equals("item")) {
             int value = player.useItem(item);
             onUIUpdate.accept("You used a " + item.name() + " and restored " + value + " of your health", true);
@@ -82,7 +83,7 @@ public class BattleEncounter {
         
         double waitTime = (action.equals("fight") || action.equals("guard")) ? 1.5 : 3;
         PauseTransition pause = new PauseTransition(Duration.seconds(waitTime));
-        pause.setOnFinished(e -> {
+        pause.setOnFinished(_ -> {
             // Switches control to enemy
             System.out.println("\u001B[36mSwitching to enemy\u001B[0m");
             onUIUpdate.accept("Enemy's turn.", true);
@@ -118,7 +119,7 @@ public class BattleEncounter {
         
         // Adds a pause
         PauseTransition pause = new PauseTransition(Duration.seconds(1.5));
-        pause.setOnFinished(event -> {
+        pause.setOnFinished(_ -> {
             // Switches control to player
             System.out.println("\u001B[36mSwitching to player\u001B[0m");
             turnOrder = 0;
@@ -159,18 +160,13 @@ public class BattleEncounter {
         // Waits a bit
         double waitTime = enemy.wasKilled() ? 3 : 2;
         PauseTransition pause = new PauseTransition(Duration.seconds(waitTime));
-        pause.setOnFinished(_ -> {
-            onBattleEnd.run();
-        });
+        pause.setOnFinished(_ -> onBattleEnd.run());
         pause.play();
     }
 
-    public void setOnUIUpdate(BiConsumer<String, Boolean> onUIUpdate) {
-        this.onUIUpdate = onUIUpdate;
-    }
+    public void setOnUIUpdate(BiConsumer<String, Boolean> onUIUpdate) { this.onUIUpdate = onUIUpdate; }
 
     // Getters
-    // public StackPane getView() { return view; }
     public Player getPlayer() { return player; }
     public Enemy getEnemy() { return enemy; }
 }

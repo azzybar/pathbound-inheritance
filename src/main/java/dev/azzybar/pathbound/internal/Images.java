@@ -36,9 +36,7 @@ public final class Images {
     }
 
     // Handles loading both embedded and dynamic images
-    public static Image load(InputStream is) {
-        return new Image(is);
-    }
+    public static Image load(InputStream is) { return new Image(is); }
 
     // Creates an ImageView
     public static ImageView createView(Image image, double size) {
@@ -51,13 +49,9 @@ public final class Images {
     }
 
     // Creates views for tiles and sprites
-    public static ImageView createTile() {
-        return createView(null, Config.TILE_SIZE);
-    }
+    public static ImageView createTile() { return createView(null, Config.TILE_SIZE); }
 
-    public static ImageView createSprite(Image image) {
-        return createView(image, SPRITE_SIZE);
-    }
+    public static ImageView createSprite(Image image) { return createView(image, SPRITE_SIZE); }
 
     // Specifically for scaling images
     public static ImageView createScaledView(Image image, int factor) {
@@ -67,12 +61,8 @@ public final class Images {
 
     // Upscale 32x32 sprite by an exact integer factor
     public static Image scale(Image image, int factor) {
-        if (factor < 1) {
-            throw new IllegalArgumentException("Scale factor must be at least 1");
-        }
-        if (factor == 1) {
-            return image;
-        }
+        if (factor < 1) { throw new IllegalArgumentException("Scale factor must be at least 1"); }
+        if (factor == 1) { return image; }
 
         // Create a writeable image upscaled by factor
         int width = (int) image.getWidth();

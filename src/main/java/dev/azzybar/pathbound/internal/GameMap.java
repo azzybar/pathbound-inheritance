@@ -74,9 +74,7 @@ public class GameMap {
     }
     
     // Removes an enemy after they die
-    public void removeEnemy(Enemy enemy) {
-        enemies.remove(enemy);
-    }
+    public void removeEnemy(Enemy enemy) { enemies.remove(enemy); }
     
     private void createMap() throws IOException {
         /**
@@ -107,9 +105,7 @@ public class GameMap {
                 mapData[row][col] = Integer.parseInt(data[col]);
 
                 // Checks and keeps track of chests
-                if (mapData[row][col] == 2) {
-                    numOfChests++;
-                }
+                if (mapData[row][col] == 2) { numOfChests++; }
             }
         }
         System.out.println("\u001B[92mSuccessfully retrieved map data\u001B[0m");
@@ -127,8 +123,7 @@ public class GameMap {
                 ImageView tile = Images.createTile();
                 
                 // Path for ending or starting
-                if ((col == 0 && row == 18) || 
-                    (col == 14 && row == 1)) {
+                if ((col == 0 && row == 18) || (col == 14 && row == 1)) {
                     tile.setImage(mapTiles.get("path"));
                     tile.getStyleClass().add("image-view");
                     tile.setFocusTraversable(false);
@@ -138,19 +133,16 @@ public class GameMap {
                 
                 // Switches image based on the stored value
                 switch (mapData[col][row]) {
-                    case 1:
-                        addEnemy(col, row, weaponPool);
-                    case 0:
-                        tile = determinePath(col, row);
-                        break;
-                    case 2:
+                    case 1 -> addEnemy(col, row, weaponPool);
+                    case 0 -> tile = determinePath(col, row);
+                    case 2 -> {
                         // Randomly selects an item to populate chest with
                         Item item = chestItems.remove((int) (Math.random() * chestItems.size()));
                         Chest chest = new Chest(item, row, col);
                         chests.add(chest);
                         map.add(chest.getContainer(), row, col);
-                        break;
-                    case 3:
+                    }
+                    case 3 -> {
                         // Randomly picks grass or rock tile
                         int t = (int) (Math.random() * 10);
                         tile.setImage((t < 2) ? mapTiles.get("rocks")
@@ -162,12 +154,9 @@ public class GameMap {
                             int r = (int) (Math.random() * 4);
                             tile.setRotate(r * 90);
                         }
-                        break;
-                    case 4:
-                        tile.setImage(mapTiles.get("building"));
-                        break;
-                    default:
-                        break;
+                    }
+                    case 4 -> tile.setImage(mapTiles.get("building"));
+                    default -> {}
                 }
                 
                 // Adds tile to map
@@ -193,11 +182,11 @@ public class GameMap {
         // Guarantee at least a piece for each armor slot
         for (Slot slot : Slot.armorSlots()) {
             itemPool.stream()
-                    .filter(item -> item instanceof Armor armor && armor.slot() == slot)
+                    .filter(i -> i instanceof Armor a && a.slot() == slot)
                     .findFirst()
-                    .ifPresent(piece -> {
-                        itemPool.remove(piece);
-                        chestItems.add(piece);
+                    .ifPresent(p -> {
+                        itemPool.remove(p);
+                        chestItems.add(p);
                     });
         }
         int armorCount = chestItems.size();
@@ -277,18 +266,10 @@ public class GameMap {
                     // Finds the beginning
                     if (entry.getValue()) {
                         switch (entry.getKey()) {
-                            case "north":
-                                r = 2;
-                                break;
-                            case "east":
-                                r = 3;
-                                break;
-                            case "west":
-                                r = 1;
-                                break;
-                            default:
-                                r = 0;
-                                break;
+                            case "north" -> r = 2;
+                            case "east" -> r = 3;
+                            case "west" -> r = 1;
+                            default -> r = 0;
                         }
                     }
                 }
@@ -341,10 +322,7 @@ public class GameMap {
         }
         
         // Rotates and returns image
-        if (tile.getImage() != null && !tile.getImage().isError()) {
-            tile.setRotate(r * 90);
-        }
-        
+        if (tile.getImage() != null && !tile.getImage().isError()) { tile.setRotate(r * 90); }
         return tile;
     }
     
@@ -392,9 +370,13 @@ public class GameMap {
     // Loads map tiles and entity sprites
     private void loadImages() throws IOException {
         System.out.printf("Loading images from: \u001B[36m" + MANIFEST_PATH + "\u001B[0m\n");
-        for (String file : Assets.readLines(MANIFEST_PATH)) {
-            processImage(file);
-        }
+        Assets.readLines(MANIFEST_PATH).forEach(f -> {
+            try {
+                processImage(f);
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        });
         System.out.printf("\u001B[92mSuccessfully loaded images\u001B[0m\n");
     }
     

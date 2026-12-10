@@ -48,17 +48,13 @@ public record Armor(Attire attire, Slot slot, double def, double spd, double eva
         PADDED, SCALE, CHAINMAIL, SPLINTED, PLATE;
 
         // Helper function when parsing file
-        public static Attire fromString(String value) {
-            return valueOf(value.trim().toUpperCase());
-        }
+        public static Attire fromString(String value) { return valueOf(value.trim().toUpperCase()); }
     }
 
     // Canonical constructor
     public Armor(Attire attire, Slot slot, double def, double spd, double eva) {
         // Prevent non-armor slots from being assigned
-        if (slot == Slot.WEAPON) {
-            throw new RuntimeException();
-        }
+        if (slot == Slot.WEAPON) { throw new RuntimeException(); }
 
         this.attire = attire;
         this.slot = slot;
@@ -127,7 +123,5 @@ public record Armor(Attire attire, Slot slot, double def, double spd, double eva
 
     // For printing to the console
     @Override
-    public String toString() {
-        return name();
-    }
+    public String toString() { return name(); }
 }

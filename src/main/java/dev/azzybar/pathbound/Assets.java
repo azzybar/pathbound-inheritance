@@ -31,7 +31,7 @@ public final class Assets {
         try (BufferedReader br = new BufferedReader(new InputStreamReader(stream(path), StandardCharsets.UTF_8))) {
             return br.lines()
                      .map(String::strip)
-                     .filter(line -> !line.isEmpty())
+                     .filter(l -> !l.isEmpty())
                      .toList();
         }
     }

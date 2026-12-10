@@ -27,9 +27,7 @@ public final class Views {
     private Views() {}
 
     // Simplified for no-arg constructors
-    public static <T> View<T> load(String path) throws IOException {
-        return load(path, null);
-    }
+    public static <T> View<T> load(String path) throws IOException { return load(path, null); }
 
     // Main method for loading fxml files
     public static <T> View<T> load(String path, Callback<Class<?>, Object> factory) throws IOException {
@@ -37,9 +35,7 @@ public final class Views {
         FXMLLoader loader = new FXMLLoader(Assets.url(path));
 
         // Check if custom constructor is called
-        if (factory != null) {
-            loader.setControllerFactory(factory);
-        }
+        if (factory != null) { loader.setControllerFactory(factory); }
 
         // Create a record and return it
         return new View<T>(loader.load(), loader.getController());

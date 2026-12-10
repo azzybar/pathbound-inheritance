@@ -126,12 +126,12 @@ public final class Main extends Application {
                 borderHeight = stage.getHeight() - scene.getHeight();
 
                 // Ensure scene was actually created
-                if (scene.getHeight() <= 0 || borderWidth < 0 || Double.isNaN(borderWidth)) { return; }
-
-                if (isBorderless || borderHeight > 0) {
-                    // Border has been loaded
-                    finalizeWindow();
+                if (scene.getHeight() <= 0 || borderWidth < 0 || Double.isNaN(borderWidth)) {
+                    return;
                 }
+
+                // Border has been loaded
+                if (isBorderless || borderHeight > 0) { finalizeWindow(); }
             }
         };
     }

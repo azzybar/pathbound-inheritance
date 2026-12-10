@@ -3,9 +3,9 @@
 
 package dev.azzybar.pathbound.internal;
 
-import dev.azzybar.pathbound.item.Armor;
+import dev.azzybar.pathbound.item.Equippable;
 import dev.azzybar.pathbound.item.Item;
-import dev.azzybar.pathbound.item.Weapon;
+import dev.azzybar.pathbound.item.Usable;
 import dev.azzybar.pathbound.Config;
 
 // For the chest image and container
@@ -49,30 +49,18 @@ public class Chest {
     // Returns the item to player
     public void open(Player player) {
         // Decides item's subclass
-        if (item instanceof Armor) {
-            // Checks if the specific piece is null
-            Armor chestArmor = (Armor) item;
-            Optional<Armor> currentArmor = player.getArmor(chestArmor.slot());
-            if (currentArmor.isEmpty()) {
-                System.out.println("Found " + chestArmor);
-            } else {
-                System.out.println("Replaced " + currentArmor.get() + " with " + chestArmor);
+        switch (item) {
+            case Equippable eq -> {
+                // Works for both weapons and armor
+                player.getEquipped(eq.slot()).stream().findFirst()
+                      .ifPresentOrElse(
+                          currentEq -> System.out.println("Replaced " + currentEq + " with " + eq),
+                          () -> System.out.println("Found " + eq)
+                      );
+                player.take(eq);
             }
-            
-            player.take(chestArmor);
-        } else {
-            // Checks if player has a sword or not
-            Weapon chestWeapon = (Weapon) item;
-            Optional<Weapon> currentWeapon = player.getWeapon();
-            if (currentWeapon.isEmpty()) {
-                System.out.println("Found " + chestWeapon);
-            } else {
-                System.out.println("Replaced " + currentWeapon.get() + " with " + chestWeapon);
-            }
-            
-            player.take(chestWeapon);
+            case Usable u -> {}
         }
-        
         close();
     }
     

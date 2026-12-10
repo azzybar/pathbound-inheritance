@@ -15,10 +15,10 @@ import dev.azzybar.pathbound.ui.ChestPopupController;
 import dev.azzybar.pathbound.ui.GameOverController;
 import dev.azzybar.pathbound.ui.Views;
 
-import javafx.scene.Group;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
+import javafx.scene.Group;
 
 import java.io.IOException;
 
@@ -91,33 +91,23 @@ final class Game {
         // Checks player doesn't go out of bounds
         switch (event.getCode()) {
             case UP, W -> {
-                if (y > 0) {
-                    y--;
-                }
+                if (y > 0) { y--; }
             }
             case LEFT, A -> {
-                if (x > 0) {
-                    x--;
-                }
+                if (x > 0) { x--; }
             }
             case DOWN, S -> {
-                if (y < Config.HEIGHT - 1) {
-                    y++;
-                }
+                if (y < Config.HEIGHT - 1) { y++; }
             }
             case RIGHT, D -> {
-                if (x < Config.WIDTH - 1) {
-                    x++;
-                }
+                if (x < Config.WIDTH - 1) { x++; }
             }
             default -> {}
         }
 
         // Checks if map tile blocks path
         int[][] mapData = map.getMapData();
-        if (mapData[y][x] > 2) {
-            return;
-        }
+        if (mapData[y][x] > 2) { return; }
 
         // Checks if space held an enemy or chest
         int targetX = x;

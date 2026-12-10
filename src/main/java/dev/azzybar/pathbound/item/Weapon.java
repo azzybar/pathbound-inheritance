@@ -41,9 +41,7 @@ public record Weapon(String name, int dmg, double spd) implements Equippable {
 
     // To indicate which slot this item goes in
     @Override
-    public Slot slot() {
-        return Slot.WEAPON;
-    }
+    public Slot slot() { return Slot.WEAPON; }
 
     // For printing stats in the chest popup
     @Override

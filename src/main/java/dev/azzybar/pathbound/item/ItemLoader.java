@@ -35,7 +35,7 @@ final class ItemLoader {
 
         // Configs and adds each item to the item registry
         Assets.readLines(path).stream()
-                                .map(line -> line.split("-"))
+                                .map(l -> l.split("-"))
                                 .map(parser)
                                 .flatMap(List::stream)
                                 .forEach(ItemRegistry::register);

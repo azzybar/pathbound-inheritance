@@ -47,11 +47,11 @@ public class Player extends Entity {
     @Override
     public void fight(Entity target) {
         // Get weapon's dmg or base dmg
-        int dmg = getWeapon().map(weapon -> (int) (Math.random() * weapon.dmg()) + 1)
+        int dmg = getWeapon().map(w -> (int) (Math.random() * w.dmg()) + 1)
                              .orElse(5);
         System.out.println(getName() + " attacks the "
             + target.getName() + " with their "
-            + getWeapon().map(weapon -> weapon.name()).orElse("fists"));
+            + getWeapon().map(Weapon::name).orElse("fists"));
         target.takeDmg(dmg);
     }
     public int useItem(Usable item) {
@@ -103,7 +103,6 @@ public class Player extends Entity {
             sprite.setY(y);
             moving = false;
         });
-        
         translate.play();
     }
 
@@ -192,7 +191,7 @@ public class Player extends Entity {
         // Evasion Formula
         // 0.1 * (1 - EP1) * (1 - EP2) * (1 - EP3) * (1 - EP4)
         double newEVA = getArmor().stream()
-                                  .mapToDouble(armor -> 1.0 - armor.eva())
+                                  .mapToDouble(a -> 1.0 - a.eva())
                                   .reduce(1.0, (a, b) -> a * b);
 
         // Set all the stats at once
@@ -206,12 +205,8 @@ public class Player extends Entity {
         int firstSlot = -1;
         for (int i = 0; i < EQUIP_SLOTS.length; i++) {
             if (EQUIP_SLOTS[i] == target) {
-                if (equipment[i] == null) {
-                    return i;
-                }
-                if (firstSlot == -1) {
-                    firstSlot = i;
-                }
+                if (equipment[i] == null) { return i; }
+                if (firstSlot == -1) { firstSlot = i; }
             }
         }
 
@@ -221,7 +216,7 @@ public class Player extends Entity {
     
     // Getters
     public boolean isMoving() { return moving; }
-    public Set<Usable> getInventory() { return inventory; }
+    public Set<Usable> getInventory() { return Set.copyOf(inventory); }
     public List<Equippable> getEquipped(Slot target) {
         return Arrays.stream(equipment)
                      .filter(eq -> eq != null && eq.slot() == target)
@@ -247,5 +242,5 @@ public class Player extends Entity {
     }
     
     // Setters
-    public void setMoving(boolean isMoving) { this.moving = moving; }
+    public void setMoving(boolean moving) { this.moving = moving; }
 }

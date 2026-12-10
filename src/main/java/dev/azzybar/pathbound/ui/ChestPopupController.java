@@ -5,10 +5,10 @@ package dev.azzybar.pathbound.ui;
 
 import dev.azzybar.pathbound.internal.Chest;
 import dev.azzybar.pathbound.internal.Player;
-import dev.azzybar.pathbound.item.Armor;
+import dev.azzybar.pathbound.item.Equippable;
 import dev.azzybar.pathbound.item.Item;
 import dev.azzybar.pathbound.item.Slot;
-import dev.azzybar.pathbound.item.Weapon;
+import dev.azzybar.pathbound.item.Usable;
 
 // Connecting to and using chest-popup.fxml
 import javafx.event.ActionEvent;
@@ -21,13 +21,11 @@ import javafx.scene.layout.VBox;
 import javafx.scene.Node;
 
 import java.util.Arrays;
-import java.util.Optional;
 
 public final class ChestPopupController {
     // Gets passed the specific chest and player
     private Player player;
     private Chest chest;
-    private Item item;
 
     // JavaFX nodes declared in the FXML file
     @FXML private HBox popup;
@@ -48,76 +46,54 @@ public final class ChestPopupController {
     public void show(Chest chest) {
         this.chest = chest;
 
-        // Keeps tracking for swapping equiment
-        boolean itemConflict = false;
-
         // Set up popup before displaying
         lines[0].setVisible(true);
         close.setVisible(true);
         if (chest.getItem().isEmpty()) {
             System.out.println("Chest was already opened");
             lines[0].setText("You already opened this chest");
-        } else {
-            this.item = chest.getItem().get();
+            popup.setVisible(true);
+            return;
+        }
 
-            // Finds which subclass the item is
-            if (item instanceof Armor) {
-                Armor chestArmor = (Armor) item;
-                Slot slot = chestArmor.slot();
-                boolean isHeadOrBody = slot == Slot.HEAD || slot == Slot.BODY;
+        // Finds which subclass the item is
+        switch (chest.getItem().get()) {
+            case Equippable eq -> {
+                Slot slot = eq.slot();
+                String article = (slot == Slot.ARMS || slot == Slot.LEGS) ? "" : "a ";
 
-                // Displays armor's stats
-                lines[0].setText((isHeadOrBody ? "You found a " : "You found ") + chestArmor.name());
-                lines[1].setText(String.join("\n", chestArmor.getSummary()));
+                // Display equppable's stats
+                lines[0].setText("You found " + article + eq.name());
+                lines[1].setText(String.join("\n", eq.getSummary()));
                 lines[1].setVisible(true);
 
                 // Checks what the player already has
-                Optional<Armor> armorOpt = player.getArmor(slot);
-                if (armorOpt.isPresent()) {
-                    // Setup the left popup
-                    Armor currentArmor = armorOpt.get();
-                    equippedName.setText((isHeadOrBody ? "You have a " : "You have ") + currentArmor.name());
-                    equippedStats.setText(String.join("\n", currentArmor.getSummary()));
+                player.getEquipped(slot).stream().findFirst().ifPresentOrElse(
+                    currentEq -> {
+                        // Setup leftside popup
+                        equippedName.setText("You have " + article + currentEq.name());
+                        equippedStats.setText(String.join("\n", currentEq.getSummary()));
 
-                    // Prints to the console
-                    String piece = switch (slot) {
-                        case Slot.HEAD -> "head";
-                        case Slot.BODY -> "torso";
-                        case Slot.ARMS -> "arm";
-                        case Slot.LEGS -> "leg";
-                        default -> "";
-                    };
-                    System.out.println("Already wearing " + piece + " armor");
-                    itemConflict = true;
-                }
-            } else {
-                // Displays weapon's stats
-                Weapon chestWeapon = (Weapon) item;
-                lines[0].setText("You found a " + chestWeapon.name());
-                lines[1].setText(String.join("\n", chestWeapon.getSummary()));
-                lines[1].setVisible(true);
+                        // Prints to the console
+                        String label = switch (slot) {
+                            case WEAPON -> "a weapon";
+                            case HEAD -> "head armor";
+                            case BODY -> "torso armor";
+                            case ARMS -> "arm armor";
+                            case LEGS -> "leg armor";
+                        };
+                        System.out.println("Already have/wearing " + label);
 
-                // Checks what the player already has
-                Optional<Weapon> weaponOpt = player.getWeapon();
-                if (weaponOpt.isPresent()) {
-                    // Setup leftside popup
-                    Weapon currentWeapon = weaponOpt.get();
-                    equippedName.setText("You have a " + currentWeapon.name());
-                    equippedStats.setText(String.join("\n", currentWeapon.getSummary()));
-                    System.out.println("Already have a weapon");
-                    itemConflict = true;
-                }
+                        // Signal need to show swap button
+                        equippedPopup.setVisible(true);
+                        lines[2].setText("Do you wish to switch?");
+                        lines[2].setVisible(true);
+                        swap.setVisible(true);
+                    },
+                    () -> take.setVisible(true)
+                );
             }
-
-            // Adds the appropriate button
-            if (itemConflict) {
-                equippedPopup.setVisible(true);
-                lines[2].setText("Do you wish to switch?");
-                lines[2].setVisible(true);
-                swap.setVisible(true);
-            } else {
-                take.setVisible(true);
-            }
+            case Usable u -> {}
         }
         popup.setVisible(true);
     }
@@ -131,16 +107,13 @@ public final class ChestPopupController {
         }
 
         // Resets visibility and hides popup
-        for (Label line : lines) {
-            line.setVisible(false);
-        }
+        Arrays.stream(lines).forEach(l -> l.setVisible(false));
         take.setVisible(false);
         swap.setVisible(false);
         close.setVisible(false);
         popup.setVisible(false);
         equippedPopup.setVisible(false);
         chest = null;
-        item = null;
     }
 
     @FXML
@@ -154,7 +127,7 @@ public final class ChestPopupController {
                      .map(Label.class::cast)
                      .toArray(Label[]::new);
 
-        Arrays.stream(lines).forEach(line -> line.setVisible(false));
+        Arrays.stream(lines).forEach(l -> l.setVisible(false));
     }
 
     // Simple recursive helper function to binding properties
