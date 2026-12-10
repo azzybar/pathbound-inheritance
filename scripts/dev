@@ -13,7 +13,7 @@ DESCRIPTION="Pathbound: Inheritance - Originally a high school project made unde
 
 # Both part of summary and used in build steps
 APP_NAME="pathbound"
-VERSION="0.3.1"
+VERSION="0.4.0"
 
 # Used when testing locally and during packaging
 MAIN_MODULE="dev.azzybar.pathbound"
