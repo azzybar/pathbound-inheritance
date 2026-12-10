@@ -7,6 +7,7 @@ import dev.azzybar.pathbound.item.Armor;
 import dev.azzybar.pathbound.item.Equippable;
 import dev.azzybar.pathbound.item.Item;
 import dev.azzybar.pathbound.item.Slot;
+import dev.azzybar.pathbound.item.Usable;
 import dev.azzybar.pathbound.item.Weapon;
 
 import javafx.animation.Interpolator;
@@ -18,6 +19,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.HashSet;
 
 public class Player extends Entity {
     // Player's moving status
@@ -32,6 +35,7 @@ public class Player extends Entity {
         Slot.LEGS       // index 4
     };
     private final Equippable[] equipment = new Equippable[EQUIP_SLOTS.length];
+    private final Set<Usable> inventory = new HashSet<Usable>();
     
     // Constructor
     public Player(Image image, int x, int y) {
@@ -40,12 +44,16 @@ public class Player extends Entity {
     }
     
     // For battle encounters
-    public int takeTurn(String action) {
+    public int takeTurn(String action, Usable item) {
         switch (action) {
             case "fight":
                 // Returns weapon's dmg or base dmg
-                return getWeapon().map(w -> (int) (Math.random() * w.dmg()) + 1)
+                return getWeapon().map(weapon -> (int) (Math.random() * weapon.dmg()) + 1)
                                   .orElse(5);
+            case "item":
+                // Returns the amount healed and removes from inventory
+                inventory.remove(item);
+                return (int) (Math.ceil(getMaxHp() * item.value()));
             default:
                 return -1;
         }
@@ -58,18 +66,21 @@ public class Player extends Entity {
             System.out.println("No item taken from chest");
             return;
         }
-        
+
         // Casts item to its subclass
-        if (item instanceof Armor) {
-            Armor armor = (Armor) item;
-            equipment[findOpenSlot(armor.slot())] = armor;
-        } else {
-            Weapon weapon = (Weapon) item;
-            equipment[findOpenSlot(weapon.slot())] = weapon;
+        switch (item) {
+            case Equippable eq -> {
+                equipment[findOpenSlot(eq.slot())] = eq;
+                updateStats();
+            }
+            case Usable u -> {
+                if (inventory.add(u)) {
+                    System.out.println("You picked up a " + u.name());
+                } else {
+                    System.out.println("You're already carrying a " + u.name());
+                }
+            }
         }
-        
-        // Updates stats regardless of the item type
-        updateStats();
     }
     
     // Moves player's sprite
@@ -84,7 +95,7 @@ public class Player extends Entity {
         translate.setInterpolator(Interpolator.LINEAR);
         
         // Updates grid position and sets moving to false
-        translate.setOnFinished(event -> {
+        translate.setOnFinished(_ -> {
             sprite.setX(x);
             sprite.setY(y);
             isMoving = false;
@@ -178,7 +189,7 @@ public class Player extends Entity {
         // Evasion Formula
         // 0.1 * (1 - EP1) * (1 - EP2) * (1 - EP3) * (1 - EP4)
         double newEVA = getArmor().stream()
-                                  .mapToDouble(a -> 1.0 - a.eva())
+                                  .mapToDouble(armor -> 1.0 - armor.eva())
                                   .reduce(1.0, (a, b) -> a * b);
 
         // Set all the stats at once
@@ -207,6 +218,7 @@ public class Player extends Entity {
     
     // Getters
     public boolean isMoving() { return isMoving; }
+    public Set<Usable> getInventory() { return inventory; }
     public List<Equippable> getEquipped(Slot target) {
         return Arrays.stream(equipment)
                      .filter(eq -> eq != null && eq.slot() == target)

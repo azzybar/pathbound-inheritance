@@ -15,6 +15,7 @@
       <StackPane id="center" >
         <ImageView fx:id="enemyView" preserveRatio="true" smooth="false" StackPane.alignment="CENTER" />
         <Label fx:id="battleText" id="battle-text" StackPane.alignment="BOTTOM_CENTER" />
+        <HBox fx:id="itemMenu" id="item-menu" visible="false" managed="false" maxWidth="-Infinity" maxHeight="-Infinity" StackPane.alignment="BOTTOM_CENTER" />
       </StackPane>
     </center>
     <bottom>

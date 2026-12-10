@@ -67,6 +67,12 @@ public abstract class Entity {
             }
         }
     }
+
+    public void heal(String name, String item, int value) {
+        this.hp += value;
+        System.out.println(name + " used a " + item + " and restored " + value + " health");
+
+    }
     
     // Getters
     public Sprite getSprite() { return sprite; }

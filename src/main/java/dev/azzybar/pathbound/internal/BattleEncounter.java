@@ -3,6 +3,8 @@
 
 package dev.azzybar.pathbound.internal;
 
+import dev.azzybar.pathbound.item.Usable;
+
 import javafx.animation.PauseTransition;
 import javafx.util.Duration;
 import java.util.function.BiConsumer;
@@ -43,7 +45,7 @@ public class BattleEncounter {
     public void start() {
         // Starts battle
         PauseTransition pause = new PauseTransition(Duration.seconds(1.5));
-        pause.setOnFinished(event -> {
+        pause.setOnFinished(_ -> {
             if (turnOrder == 0) {
                 onUIUpdate.accept("Your turn.", false);
             } else {
@@ -55,13 +57,13 @@ public class BattleEncounter {
     }
     
     // Handles battle action
-    public void handleAction(String action) {
+    public void handleAction(String action, Usable item) {
         // Changes turn order
         turnOrder = 1;
         
         if (action.equals("fight")) {
             // Player takes turn
-            int dmg = player.takeTurn("fight");
+            int dmg = player.takeTurn("fight", null);
             enemy.takeDmg(enemy.getName(), dmg);
             
             // Checks entities' health again
@@ -69,11 +71,15 @@ public class BattleEncounter {
                 end();
                 return;
             }
+            onUIUpdate.accept("", true);
+        } else if (action.equals("item")) {
+            int value = player.takeTurn("item", item);
+            player.heal("Player", item.name(), value);
+            onUIUpdate.accept("You used a " + item.name() + " and restored " + value + " of your health", true);
         }
-
-        onUIUpdate.accept("", true);
         
-        PauseTransition pause = new PauseTransition(Duration.seconds(1.5));
+        double waitTime = action.equals("fight") ? 1.5 : 3;
+        PauseTransition pause = new PauseTransition(Duration.seconds(waitTime));
         pause.setOnFinished(e -> {
             // Switches control to enemy
             System.out.println("\u001B[36mSwitching to enemy\u001B[0m");
@@ -116,11 +122,18 @@ public class BattleEncounter {
         // Checks who died
         if (enemy.getHp() == 0) {
             // Visual for the player
-            onUIUpdate.accept("You have killed the " + enemy.getName(), false);
+            String enemyItemDrop = "You have killed the "
+                + enemy.getName() + ". Within its corpse holds a "
+                + enemy.getItemDrop().name() + ". "
+                + ((player.getInventory().contains(enemy.getItemDrop())
+                    ? "However you already possess one." : "You pull it out of fresh blood."));
+            onUIUpdate.accept(enemyItemDrop, false);
 
             // Prints to console and updates enemy
             System.out.println("Player has defeated " + enemy.getName());
             enemy.kill();
+            System.out.println(enemy.getName() + " dropped: " + enemy.getItemDrop());
+            player.take(enemy.getItemDrop());
             
             // Resets player's and removes enemy from map
             player.resetHp();
@@ -133,8 +146,9 @@ public class BattleEncounter {
         }
 
         // Waits a bit
-        PauseTransition pause = new PauseTransition(Duration.seconds(2));
-        pause.setOnFinished(e -> {
+        double waitTime = enemy.wasKilled() ? 3 : 2;
+        PauseTransition pause = new PauseTransition(Duration.seconds(waitTime));
+        pause.setOnFinished(_ -> {
             onBattleEnd.run();
         });
         pause.play();

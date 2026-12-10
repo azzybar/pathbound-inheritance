@@ -14,14 +14,14 @@
     <Insets top="15" right="15" bottom="15" left="15" />
   </StackPane.margin>
 
-  <VBox fx:id="equippedPopup" styleClass="item-column" visible="false" managed="false" >
+  <VBox fx:id="equippedPopup" styleClass="popup-info-column" visible="false" managed="false" >
     <Label fx:id="equippedName" />
     <Label fx:id="equippedStats" />
     <Region VBox.vgrow="ALWAYS" />
     <Label id="equippedText" text="[ Equipped ]" maxWidth="Infinity" />
   </VBox>
 
-  <VBox fx:id="foundPopup" styleClass="item-column" >
+  <VBox fx:id="foundPopup" styleClass="popup-info-column" >
     <Label />
     <Label />
     <Label />

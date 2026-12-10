@@ -3,21 +3,24 @@
 
 package dev.azzybar.pathbound.internal;
 
+import dev.azzybar.pathbound.item.Usable;
 import dev.azzybar.pathbound.item.Weapon;
 
 import javafx.scene.effect.ColorAdjust;
 import javafx.scene.image.Image;
 public class Enemy extends Entity {
-    // Holds name (type), weapon, and defeat status
+    // Holds name (type), weapon, drop item, and defeat status
     private final String name;
     private Weapon weapon;
+    private Usable itemDrop;
     private boolean wasKilled;
     
     // Constructor
-    public Enemy(Image image, String name, Weapon weapon, int x, int y) {
+    public Enemy(Image image, String name, Weapon weapon, Usable itemDrop, int x, int y) {
         super(image, x, y);
         this.name = name;
         this.weapon = weapon;
+        this.itemDrop = itemDrop;
         
         // Randomizes stats (with upper and lower limits)
         double DEF = Math.max(Math.random() * 0.55, 0.1);
@@ -58,5 +61,6 @@ public class Enemy extends Entity {
     
     // Getters
     public String getName() { return name; }
+    public Usable getItemDrop() { return itemDrop; }
     public boolean wasKilled() { return wasKilled; }
 }

@@ -7,5 +7,5 @@ package dev.azzybar.pathbound.item;
 // items
 public sealed interface Item permits Equippable, Usable {
     String name();
-    String[] getStats();  // change to getSummary
+    String[] getSummary();
 }

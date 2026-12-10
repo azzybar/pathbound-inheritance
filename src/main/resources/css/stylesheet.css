@@ -27,12 +27,17 @@
     -fx-text-fill: red;
 }
 
-.item-column {
+.popup-info-column {
     -fx-background-color: black;
     -fx-padding: 15px;
     -fx-font-size: 15px;
     -fx-border-width: 2px;
     -fx-border-color: white;
+}
+
+.item-menu-option {
+    -fx-font-size: 15px;
+    -fx-border-width: 0px;
 }
 
 .hp-display {
@@ -82,7 +87,8 @@
     -fx-background-color: transparent;
 }
 
-#battle-text {
+#battle-text, #item-menu {
+    -fx-wrap-text: true;
     -fx-pref-width: 540px;
     -fx-pref-height: 100px;
     -fx-alignment: top-left;

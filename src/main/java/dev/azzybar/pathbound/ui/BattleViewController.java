@@ -7,6 +7,7 @@ import dev.azzybar.pathbound.internal.BattleEncounter;
 import dev.azzybar.pathbound.internal.Enemy;
 import dev.azzybar.pathbound.internal.Images;
 import dev.azzybar.pathbound.internal.Player;
+import dev.azzybar.pathbound.item.Usable;
 import dev.azzybar.pathbound.Config;
 
 // To use battle-view.fxml
@@ -31,6 +32,7 @@ public final class BattleViewController {
     // Nodes that make up the view
     @FXML private ImageView enemyView;
     @FXML private Label battleText;
+    @FXML private HBox itemMenu;
     @FXML private HBox actionMenu;
     @FXML private Button fight, guard, item, pray;
 
@@ -42,6 +44,7 @@ public final class BattleViewController {
         encounter.setOnUIUpdate(this::updateGUI);
     }
 
+    // Switch the usability of buttons and change the battle text
     private void updateGUI(String message, boolean disableButton) {
         // Set buttons' usability
         fight.setDisable(disableButton);
@@ -57,17 +60,56 @@ public final class BattleViewController {
         healthBar.update(player.getHp());
     }
 
-    @FXML
-    private void onFightAction() { encounter.handleAction("fight"); }
+    // Populate item menu dynamically
+    private void showItemMenu() {
+        itemMenu.getChildren().clear();
+        Player player = encounter.getPlayer();
+
+        // Keeps item menu in sync with player's inventory
+        for (Usable u : player.getInventory()) {
+            Button btn = new Button(u.name());
+            btn.getStyleClass().add("item-menu-option");
+            btn.setOnAction(_ -> onUseAction(u));
+            itemMenu.getChildren().add(btn);
+        }
+        itemMenu.setVisible(true);
+        battleText.setVisible(false);
+    }
+
+    private void hideItemMenu() {
+        battleText.setVisible(true);
+        itemMenu.setVisible(false);
+    }
+
+    private void onUseAction(Usable item) {
+        hideItemMenu();
+        encounter.handleAction("item", item);
+    }
 
     @FXML
-    private void onGuardAction() {}
+    private void onFightAction() {
+        hideItemMenu();
+        encounter.handleAction("fight", null);
+    }
 
     @FXML
-    private void onItemAction() {}
+    private void onGuardAction() {
+        hideItemMenu();
+    }
 
     @FXML
-    private void onPrayAction() {}
+    private void onItemAction() {
+        if (itemMenu.isVisible()) {
+            hideItemMenu();
+        } else {
+            showItemMenu();
+        }
+    }
+
+    @FXML
+    private void onPrayAction() {
+        hideItemMenu();
+    }
 
     @FXML
     public void initialize() {
@@ -93,6 +135,10 @@ public final class BattleViewController {
         StackPane.setMargin(enemyView, new Insets(0, 0, (Config.TILE_SIZE * 3), 0));
         VBox.setMargin(healthBar, new Insets(Config.TILE_SIZE / 2.0, 0, 0, 50));
         actionMenu.setPadding(new Insets(0, 0, Config.TILE_SIZE, 0));
+
+        // Bind managed property to visibility property
+        battleText.managedProperty().bind(battleText.visibleProperty());
+        itemMenu.managedProperty().bind(itemMenu.visibleProperty());
 
         // Offset enemy view to keep pixels sharp
         enemyView.translateXProperty().bind(

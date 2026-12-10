@@ -13,8 +13,18 @@ public final class ItemRegistry {
     // Prevents other classes from instantiating this
     private ItemRegistry() {}
 
+    // Searches and returns an item matching name and class type
+    public static <T extends Item> T get(String name, Class<T> type) {
+        return items.stream()
+                    .filter(type::isInstance)
+                    .map(type::cast)
+                    .filter(item -> item.name().equalsIgnoreCase(name))
+                    .findFirst()
+                    .orElseThrow(() -> new RuntimeException());
+    }
+
     // Returns all the list of items
-    public static List<Item> getAll() { return items; }
+    public static List<Item> getAll() { return List.copyOf(items); }
 
     // Returns all equippables (weapons, armor)
     public static List<Equippable> getAllEquippable() {

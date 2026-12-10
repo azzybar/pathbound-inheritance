@@ -117,7 +117,7 @@ public record Armor(Attire attire, Slot slot, double def, double spd, double eva
 
     // For printing stats in the chest popup
     @Override
-    public String[] getStats() {
+    public String[] getSummary() {
         String[] stats = new String[3];
         stats[0] = String.format("DEF: +%.1f%%", (def * 100));
         stats[1] = String.format("SPD: -%.1f%%", (spd * 100));

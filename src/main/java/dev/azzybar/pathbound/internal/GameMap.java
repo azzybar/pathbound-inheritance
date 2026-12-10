@@ -7,6 +7,7 @@ import dev.azzybar.pathbound.item.Armor;
 import dev.azzybar.pathbound.item.Item;
 import dev.azzybar.pathbound.item.ItemRegistry;
 import dev.azzybar.pathbound.item.Slot;
+import dev.azzybar.pathbound.item.Usable;
 import dev.azzybar.pathbound.item.Weapon;
 import dev.azzybar.pathbound.Assets;
 import dev.azzybar.pathbound.Config;
@@ -23,6 +24,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 public class GameMap {
     // Manifest file for sprites and data regarding map tiles
@@ -191,11 +193,11 @@ public class GameMap {
         // Guarantee at least a piece for each armor slot
         for (Slot slot : Slot.armorSlots()) {
             itemPool.stream()
-                    .filter(i -> i instanceof Armor a && a.slot() == slot)
+                    .filter(item -> item instanceof Armor armor && armor.slot() == slot)
                     .findFirst()
-                    .ifPresent(p -> {
-                        itemPool.remove(p);
-                        chestItems.add(p);
+                    .ifPresent(piece -> {
+                        itemPool.remove(piece);
+                        chestItems.add(piece);
                     });
         }
         int armorCount = chestItems.size();
@@ -369,11 +371,21 @@ public class GameMap {
         };
         int t = (int) (Math.random() * types.length);
 
-        // Selects a random weapon
+        // Selects a random weapon and item drop
+        if (weaponPool.isEmpty()) {
+            weaponPool.addAll(ItemRegistry.getAllOfType(Weapon.class));
+            Collections.shuffle(weaponPool);
+        }
         Weapon weapon = weaponPool.remove((int) (Math.random() * weaponPool.size()));
+        Usable itemDrop = Objects.requireNonNull(switch (types[t]) {
+            case "bandit", "skeleton" -> ItemRegistry.get("bandage", Usable.class);
+            case "goblin", "ogre" -> ItemRegistry.get("salve", Usable.class);
+            case "knight", "shade" -> ItemRegistry.get("tonic", Usable.class);
+            default -> null;
+        });
         
         // Creates a randomized enemy
-        Enemy enemy = new Enemy(sprites.get(types[t]), types[t], weapon, y, x);
+        Enemy enemy = new Enemy(sprites.get(types[t]), types[t], weapon, itemDrop, y, x);
         enemies.add(enemy);
     }
     

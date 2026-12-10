@@ -67,22 +67,20 @@ package() {
 
     # Used for different packaing stages
     local jar_dir="${BUILD_DIR}/jar"
-    local input_dir="${BUILD_DIR}/input"
     local runtime_dir="${BUILD_DIR}/runtime"
     local archives_dir="${DIST_DIR}/archives"
 
     # Specific flags for jlink and jpackage
-    local app_dir='-Dapp.dir=$APPDIR'
     local native_access='--enable-native-access=javafx.graphics'
     local javafx_modules='javafx.controls,javafx.fxml'
 
     # Miscellaneous content
-    local icon="${BUILD_RESOURCES_DIR}/styles/icons/icon.png"
+    local icon="${BUILD_RESOURCES_DIR}/icons/icon.png"
     local licenses="LICENSE,NOTICE,legal"
 
     # Clear out and remake build directories
     rm -rf "${jar_dir}" "${DIST_DIR}"
-    mkdir -p "${jar_dir}" "${input_dir}" "${archives_dir}"
+    mkdir -p "${jar_dir}" "${archives_dir}"
 
     # Creates modular jar containing application and embedded resources
     jar --create \
@@ -103,7 +101,6 @@ package() {
     fi
 
     # Copies remaining assets and creates the app image
-    rsync -a --delete "${ASSETS_DIR}/" "${input_dir}/"
     jpackage \
     --type app-image \
     --name "${APP_NAME}" \
@@ -112,12 +109,10 @@ package() {
     --description "${DESCRIPTION}" \
     --copyright "Copyright ${YEAR} ${NAME} (${USER})" \
     --icon "${icon}" \
-    --input "${input_dir}" \
     --app-content ${licenses} \
     --runtime-image "${runtime_dir}" \
     --module-path "${jar_dir}" \
     --module "${MAIN_MODULE}/${MAIN_CLASS}" \
-    --java-options "${app_dir}" \
     --java-options "${native_access}" \
     --dest "${APP_IMAGE_DIR}"
 
@@ -137,7 +132,6 @@ run() {
     java --module-path "${JAVAFX_SDK}:${CLASSES_DIR}" \
          --patch-module "${MAIN_MODULE}=${BUILD_RESOURCES_DIR}" \
          --enable-native-access=javafx.graphics \
-         -Dapp.dir="${ASSETS_DIR}" \
          --module "${MAIN_MODULE}/${MAIN_CLASS}" \
          "${@}"
     echo "Done."

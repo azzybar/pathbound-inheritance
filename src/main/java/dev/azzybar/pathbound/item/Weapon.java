@@ -32,6 +32,13 @@ POLEARMS
 */
 
 public record Weapon(String name, int dmg, double spd) implements Equippable {
+    // dmg must be a positive number and spd must be between 0-1.0 exclusive
+    public Weapon {
+        if (dmg <= 0 || (spd <= 0 || spd >= 1)) {
+            throw new RuntimeException();
+        }
+    }
+
     // To indicate which slot this item goes in
     @Override
     public Slot slot() {
@@ -40,7 +47,7 @@ public record Weapon(String name, int dmg, double spd) implements Equippable {
 
     // For printing stats in the chest popup
     @Override
-    public String[] getStats() {
+    public String[] getSummary() {
         String[] stats = new String[2];
         stats[0] = String.format("DMG: 1d%d", dmg);
         stats[1] = String.format("SPD: -%d%%", ((int) (spd * 100)));

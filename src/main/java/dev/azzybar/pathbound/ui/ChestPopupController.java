@@ -68,7 +68,7 @@ public final class ChestPopupController {
 
                 // Displays armor's stats
                 lines[0].setText((isHeadOrBody ? "You found a " : "You found ") + chestArmor.name());
-                lines[1].setText(String.join("\n", chestArmor.getStats()));
+                lines[1].setText(String.join("\n", chestArmor.getSummary()));
                 lines[1].setVisible(true);
 
                 // Checks what the player already has
@@ -77,7 +77,7 @@ public final class ChestPopupController {
                     // Setup the left popup
                     Armor currentArmor = armorOpt.get();
                     equippedName.setText((isHeadOrBody ? "You have a " : "You have ") + currentArmor.name());
-                    equippedStats.setText(String.join("\n", currentArmor.getStats()));
+                    equippedStats.setText(String.join("\n", currentArmor.getSummary()));
 
                     // Prints to the console
                     String piece = switch (slot) {
@@ -94,7 +94,7 @@ public final class ChestPopupController {
                 // Displays weapon's stats
                 Weapon chestWeapon = (Weapon) item;
                 lines[0].setText("You found a " + chestWeapon.name());
-                lines[1].setText(String.join("\n", chestWeapon.getStats()));
+                lines[1].setText(String.join("\n", chestWeapon.getSummary()));
                 lines[1].setVisible(true);
 
                 // Checks what the player already has
@@ -103,7 +103,7 @@ public final class ChestPopupController {
                     // Setup leftside popup
                     Weapon currentWeapon = weaponOpt.get();
                     equippedName.setText("You have a " + currentWeapon.name());
-                    equippedStats.setText(String.join("\n", currentWeapon.getStats()));
+                    equippedStats.setText(String.join("\n", currentWeapon.getSummary()));
                     System.out.println("Already have a weapon");
                     itemConflict = true;
                 }
