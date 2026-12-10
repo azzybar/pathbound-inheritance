@@ -24,7 +24,7 @@ import java.util.HashSet;
 
 public class Player extends Entity {
     // Player's moving status
-    private boolean isMoving;
+    private boolean moving;
 
     // Sets the layout for the corresponding equipment array
     private static final Slot[] EQUIP_SLOTS = {
@@ -39,24 +39,27 @@ public class Player extends Entity {
     
     // Constructor
     public Player(Image image, int x, int y) {
-        super(image, x, y);
-        this.isMoving = false;
+        super("player", image, x, y);
+        this.moving = false;
     }
     
     // For battle encounters
-    public int takeTurn(String action, Usable item) {
-        switch (action) {
-            case "fight":
-                // Returns weapon's dmg or base dmg
-                return getWeapon().map(weapon -> (int) (Math.random() * weapon.dmg()) + 1)
-                                  .orElse(5);
-            case "item":
-                // Returns the amount healed and removes from inventory
-                inventory.remove(item);
-                return (int) (Math.ceil(getMaxHp() * item.value()));
-            default:
-                return -1;
-        }
+    @Override
+    public void fight(Entity target) {
+        // Get weapon's dmg or base dmg
+        int dmg = getWeapon().map(weapon -> (int) (Math.random() * weapon.dmg()) + 1)
+                             .orElse(5);
+        System.out.println(getName() + " attacks the "
+            + target.getName() + " with their "
+            + getWeapon().map(weapon -> weapon.name()).orElse("fists"));
+        target.takeDmg(dmg);
+    }
+    public int useItem(Usable item) {
+        // Get the restored value and remove from invetory
+        int restored = (int) (Math.ceil(getMaxHp() * item.value()));
+        heal(item.name(), restored);
+        inventory.remove(item);
+        return restored;
     }
     
     // Takes an item from a chest and assigns its type
@@ -98,7 +101,7 @@ public class Player extends Entity {
         translate.setOnFinished(_ -> {
             sprite.setX(x);
             sprite.setY(y);
-            isMoving = false;
+            moving = false;
         });
         
         translate.play();
@@ -148,31 +151,31 @@ public class Player extends Entity {
 
         // Checks whether full set or not
         if (pieces == 4) {
-            // Gives a 10% defense bonus for a full set
-            newDEF *= (1 - 0.1);
-            System.out.println("+10% defense from wearing full armor");
+            // Gives a 2.5% defense bonus for a full set
+            newDEF *= (1 - 0.025);
+            System.out.println("+2.5% defense from wearing full armor");
 
             // Checks if user has a specific set
             if (padded == 4) {
+                // 5% boost
+                newDEF *= (1 - 0.05);
+                System.out.println("+5% defense from wearing padded set");
+            } else if (scale == 4) {
+                // 10% boost
+                newDEF *= (1 - 0.1);
+                System.out.println("+10% defense from wearing scale set");
+            } else if (chainmail == 4) {
                 // 15% boost
                 newDEF *= (1 - 0.15);
-                System.out.println("+15% defense from wearing padded set");
-            } else if (scale == 4) {
+                System.out.println("+15% defense from wearing chainmail set");
+            } else if (splinted == 4) {
                 // 20% boost
                 newDEF *= (1 - 0.2);
-                System.out.println("+20% defense from wearing scale set");
-            } else if (chainmail == 4) {
+                System.out.println("+20% defense from wearing splinted set");
+            } else if (plate == 4) {
                 // 25% boost
                 newDEF *= (1 - 0.25);
-                System.out.println("+25% defense from wearing chainmail set");
-            } else if (splinted == 4) {
-                // 30% boost
-                newDEF *= (1 - 0.3);
-                System.out.println("+30% defense from wearing splinted set");
-            } else if (plate == 4) {
-                // 35% boost
-                newDEF *= (1 - 0.35);
-                System.out.println("+35% defense from wearing plate set");
+                System.out.println("+25% defense from wearing plate set");
             }
         }
 
@@ -217,7 +220,7 @@ public class Player extends Entity {
     }
     
     // Getters
-    public boolean isMoving() { return isMoving; }
+    public boolean isMoving() { return moving; }
     public Set<Usable> getInventory() { return inventory; }
     public List<Equippable> getEquipped(Slot target) {
         return Arrays.stream(equipment)
@@ -244,5 +247,5 @@ public class Player extends Entity {
     }
     
     // Setters
-    public void setIsMoving(boolean isMoving) { this.isMoving = isMoving; }
+    public void setMoving(boolean isMoving) { this.moving = moving; }
 }

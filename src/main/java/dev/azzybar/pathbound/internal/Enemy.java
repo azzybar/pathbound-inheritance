@@ -10,22 +10,20 @@ import javafx.scene.effect.ColorAdjust;
 import javafx.scene.image.Image;
 public class Enemy extends Entity {
     // Holds name (type), weapon, drop item, and defeat status
-    private final String name;
     private Weapon weapon;
     private Usable itemDrop;
     private boolean wasKilled;
     
     // Constructor
-    public Enemy(Image image, String name, Weapon weapon, Usable itemDrop, int x, int y) {
-        super(image, x, y);
-        this.name = name;
+    public Enemy(String name, Image image, Weapon weapon, Usable itemDrop, int x, int y) {
+        super(name, image, x, y);
         this.weapon = weapon;
         this.itemDrop = itemDrop;
         
         // Randomizes stats (with upper and lower limits)
         double DEF = Math.max(Math.random() * 0.55, 0.1);
-        double SPD = Math.max(Math.random() * 0.85, 0.2);
-        double EVA = Math.max(Math.random() * 0.35, 0.1);
+        double SPD = Math.max(Math.random() * 0.75, 0.2);
+        double EVA = Math.max(Math.random() * 0.25, 0.1);
         
         // Overrides default stats
         setDEF(DEF);
@@ -36,11 +34,11 @@ public class Enemy extends Entity {
     }
     
     // For battle encounters
-    public int takeTurn() {
-        // Damage is a number from 1 to DMG
-        int maxDMG = weapon.dmg();
-        int dmg = (int) (Math.random() * maxDMG) + 1;
-        return dmg;
+    @Override
+    public void fight(Entity target) {
+        int dmg = (int) (Math.random() * weapon.dmg()) + 1;
+        System.out.println(getName() + " attacks the player with a " + weapon.name());
+        target.takeDmg(dmg);
     }
     
     // Grays image and sets wasKilled to true
@@ -60,7 +58,7 @@ public class Enemy extends Entity {
     }
     
     // Getters
-    public String getName() { return name; }
+    public Weapon getWeapon() { return weapon; }
     public Usable getItemDrop() { return itemDrop; }
     public boolean wasKilled() { return wasKilled; }
 }

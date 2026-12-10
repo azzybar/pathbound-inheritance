@@ -385,7 +385,7 @@ public class GameMap {
         });
         
         // Creates a randomized enemy
-        Enemy enemy = new Enemy(sprites.get(types[t]), types[t], weapon, itemDrop, y, x);
+        Enemy enemy = new Enemy(types[t], sprites.get(types[t]), weapon, itemDrop, y, x);
         enemies.add(enemy);
     }
     

@@ -89,33 +89,28 @@ final class Game {
         int y = player.getSprite().getY();
 
         // Checks player doesn't go out of bounds
-        switch(event.getCode()) {
-            case UP:
-            case W:
+        switch (event.getCode()) {
+            case UP, W -> {
                 if (y > 0) {
                     y--;
                 }
-                break;
-            case DOWN:
-            case S:
-                if (y < Config.HEIGHT - 1) {
-                    y++;
-                }
-                break;
-            case LEFT:
-            case A:
+            }
+            case LEFT, A -> {
                 if (x > 0) {
                     x--;
                 }
-                break;
-            case RIGHT:
-            case D:
+            }
+            case DOWN, S -> {
+                if (y < Config.HEIGHT - 1) {
+                    y++;
+                }
+            }
+            case RIGHT, D -> {
                 if (x < Config.WIDTH - 1) {
                     x++;
                 }
-                break;
-            default:
-                break;
+            }
+            default -> {}
         }
 
         // Checks if map tile blocks path
@@ -143,7 +138,7 @@ final class Game {
                            .ifPresent(chestPopup::show);
         } else {
             // Updates moving status and moves player
-            player.setIsMoving(true);
+            player.setMoving(true);
             player.move(x, y);
         }
     }

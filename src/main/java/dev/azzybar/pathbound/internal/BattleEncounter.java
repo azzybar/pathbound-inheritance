@@ -63,22 +63,24 @@ public class BattleEncounter {
         
         if (action.equals("fight")) {
             // Player takes turn
-            int dmg = player.takeTurn("fight", null);
-            enemy.takeDmg(enemy.getName(), dmg);
+            player.fight(enemy);
             
             // Checks entities' health again
             if (player.getHp() <= 0 || enemy.getHp() <= 0) {
                 end();
                 return;
             }
-            onUIUpdate.accept("", true);
+            onUIUpdate.accept("You attack the " + enemy.getName()
+                + " with your " + player.getWeapon().map(weapon -> weapon.name()).orElse("fists"), true);
         } else if (action.equals("item")) {
-            int value = player.takeTurn("item", item);
-            player.heal("Player", item.name(), value);
+            int value = player.useItem(item);
             onUIUpdate.accept("You used a " + item.name() + " and restored " + value + " of your health", true);
+        } else if (action.equals("guard")) {
+            player.guard();
+            onUIUpdate.accept("You prepare yourself for incoming damange", true);
         }
         
-        double waitTime = action.equals("fight") ? 1.5 : 3;
+        double waitTime = (action.equals("fight") || action.equals("guard")) ? 1.5 : 3;
         PauseTransition pause = new PauseTransition(Duration.seconds(waitTime));
         pause.setOnFinished(e -> {
             // Switches control to enemy
@@ -96,9 +98,17 @@ public class BattleEncounter {
             return;
         }
         
-        // Enemy takes turn
-        int dmg = enemy.takeTurn();
-        player.takeDmg("Player", dmg);
+        // Enemy takes turn (can either fight or guard)
+        String enemyTurn = (enemy.getHp() < enemy.getMaxHp() / 2)
+            ? (((int) (Math.random() * 10 + 1)) < 5 ? "guard" : "fight")
+            : "fight";
+        if (enemyTurn.equals("fight")) {
+            enemy.fight(player);
+            onUIUpdate.accept("The " + enemy.getName() + " lunges at you with their " + enemy.getWeapon().name(), true);
+        } else {
+            enemy.guard();
+            onUIUpdate.accept("The " + enemy.getName() + " steels itself and waits for your attack", true);
+        }
         
         // Checks entities' health again
         if (player.getHp() <= 0 || enemy.getHp() <= 0) {
@@ -107,7 +117,7 @@ public class BattleEncounter {
         }
         
         // Adds a pause
-        PauseTransition pause = new PauseTransition(Duration.seconds(1));
+        PauseTransition pause = new PauseTransition(Duration.seconds(1.5));
         pause.setOnFinished(event -> {
             // Switches control to player
             System.out.println("\u001B[36mSwitching to player\u001B[0m");
@@ -126,7 +136,8 @@ public class BattleEncounter {
                 + enemy.getName() + ". Within its corpse holds a "
                 + enemy.getItemDrop().name() + ". "
                 + ((player.getInventory().contains(enemy.getItemDrop())
-                    ? "However you already possess one." : "You pull it out of fresh blood."));
+                    ? "However you already possess one."
+                    : "You pull it out of fresh blood."));
             onUIUpdate.accept(enemyItemDrop, false);
 
             // Prints to console and updates enemy

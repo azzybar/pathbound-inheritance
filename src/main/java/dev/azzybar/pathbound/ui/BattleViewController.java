@@ -95,6 +95,7 @@ public final class BattleViewController {
     @FXML
     private void onGuardAction() {
         hideItemMenu();
+        encounter.handleAction("guard", null);
     }
 
     @FXML

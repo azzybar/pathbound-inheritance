@@ -9,7 +9,8 @@ package dev.azzybar.pathbound.internal;
 import javafx.scene.image.Image;
 
 public abstract class Entity {
-    // Sprite
+    // Sprite + identity
+    protected final String name;
     protected Sprite sprite;
     
     // Health
@@ -21,9 +22,13 @@ public abstract class Entity {
     private double DEF;
     private double SPD;
     private double EVA;
+
+    // Possible battle states
+    private boolean guarding;
     
     // Constructor
-    protected Entity(Image image, int x, int y) {
+    protected Entity(String name, Image image, int x, int y) {
+        this.name = name;
         this.sprite = new Sprite(image, x, y);
         
         // Health
@@ -36,10 +41,23 @@ public abstract class Entity {
         this.DEF = 0;
         this.SPD = 1;
         this.EVA = 0.15;
+
+        this.guarding = false;
     }
-    
-    // For battle encounters
-    public void takeDmg(String name, int dmg) {
+
+    // Possible actions when in battle
+    public abstract void fight(Entity target);
+    public void guard() {
+        guarding = true;
+        System.out.println(name + " guards themself (+20% defense)");
+    }
+    protected void heal(String item, int value) {
+        this.hp += value;
+        System.out.println(name + " used a " + item + " and restored " + value + " health");
+    }
+
+    // In response to battle attacks
+    protected void takeDmg(int dmg) {
         if (dmg > 0) {
             // Determines when entity dodges
             double chance = Math.random();
@@ -47,34 +65,36 @@ public abstract class Entity {
                 System.out.println(name + " dodged attack.");
             } else {
                 int totalDmg = (int) (dmg * (1.0 - DEF));
-                
+
+                // If entity is guarding, reduce by 40%
+                if (guarding) {
+                    totalDmg = (int) (totalDmg * (1.0 - 0.4));
+                }
+
                 // Sets a minimum of 1 dmg
-                if (totalDmg == 0) {
-                    totalDmg = 1;
-                }
+                totalDmg = Math.max(totalDmg, 1);
                 hp -= totalDmg;
-                
+
                 // Checks to make sure health isn't negative
-                if (hp < 0) {
-                    hp = 0;
+                hp = Math.max(hp, 0);
+
+                String reducedDmgLog = "Reduced damage to " + totalDmg;
+                if (guarding) {
+                    reducedDmgLog += " (+20% guard defense)";
                 }
-                
+
                 System.out.println(name + " received " + dmg + " damage");
-                if (DEF != 0) {
-                    System.out.println("Reduced damage to " + totalDmg);
+                if (DEF != 0 || guarding) {
+                    System.out.println(reducedDmgLog);
                 }
                 System.out.println(name + " new health: " + hp + " (-" + totalDmg + ")");
             }
+            guarding = false;
         }
-    }
-
-    public void heal(String name, String item, int value) {
-        this.hp += value;
-        System.out.println(name + " used a " + item + " and restored " + value + " health");
-
     }
     
     // Getters
+    public String getName() { return name; }
     public Sprite getSprite() { return sprite; }
     public int getMaxHp() { return maxHp; }
     public int getHp() { return hp; }
