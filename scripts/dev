@@ -13,7 +13,7 @@ DESCRIPTION="Pathbound: Inheritance - Originally a high school project made unde
 
 # Both part of summary and used in build steps
 APP_NAME="pathbound"
-VERSION="0.4.0"
+VERSION="0.5.0"
 
 # Channel name for the itch version
 ITCH_NAME="${USER}/pathbound-inheritance:linux"
