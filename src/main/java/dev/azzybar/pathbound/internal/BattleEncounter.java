@@ -95,14 +95,14 @@ public class BattleEncounter {
                     + player.getWeapon().map(Weapon::name).orElse("fists")
                     + '.';
             }
-            case "guard" -> {
+            case "item" -> {
                 int value = player.useItem(item);
 
                 // Sets things for transitioning
                 waitTime = 1.5;
                 actionResult = "You used a " + item.name() + " and restored " + value + " of your health.";
             }
-            case "item" -> {
+            case "guard" -> {
                 player.guard();
 
                 // Sets things for transitioning

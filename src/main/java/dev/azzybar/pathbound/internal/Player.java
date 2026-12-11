@@ -6,6 +6,7 @@ package dev.azzybar.pathbound.internal;
 import dev.azzybar.pathbound.item.Armor;
 import dev.azzybar.pathbound.item.Equippable;
 import dev.azzybar.pathbound.item.Item;
+import dev.azzybar.pathbound.item.ItemRegistry;
 import dev.azzybar.pathbound.item.Slot;
 import dev.azzybar.pathbound.item.Usable;
 import dev.azzybar.pathbound.item.Weapon;
@@ -41,6 +42,9 @@ public class Player extends Entity {
     public Player(Image image, int x, int y) {
         super("player", image, x, y);
         this.moving = false;
+
+        // Player starts with a bandage
+        this.inventory.add(ItemRegistry.get("bandage", Usable.class));
     }
     
     // For battle encounters
