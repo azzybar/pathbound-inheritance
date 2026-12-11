@@ -2,34 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 package dev.azzybar.pathbound.internal;
-import dev.azzybar.pathbound.Project;
 
-import javafx.stage.Stage;
-import javafx.scene.Scene;
-import javafx.scene.Cursor;
-import javafx.scene.Node;
-import javafx.scene.text.Text;
-import javafx.scene.paint.Color;
-import javafx.scene.shape.Rectangle;
-import javafx.scene.image.ImageView;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
-import javafx.scene.effect.ColorAdjust;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
-import javafx.animation.Interpolator;
-import javafx.animation.SequentialTransition;
+import dev.azzybar.pathbound.item.Usable;
+import dev.azzybar.pathbound.item.Weapon;
+
 import javafx.animation.PauseTransition;
-import javafx.animation.FadeTransition;
-import javafx.animation.Timeline;
-import javafx.animation.KeyValue;
-import javafx.animation.KeyFrame;
 import javafx.util.Duration;
-import javafx.event.ActionEvent;
+import java.util.function.BiConsumer;
 /**
  * This is mean to be an associaton class, a regular class
  * that holds information regarding the relationship between
@@ -38,120 +17,128 @@ import javafx.event.ActionEvent;
  * the battle manager for handling turn order.
  */
 public class BattleEncounter {
-    // Information regarding main stage and holds a
-    // reference to the main map to switched back to after
-    // battle ends.
-    private final Stage STAGE;
-    private final Scene MAP_SCENE;
-    private final GameMap MAP;
-    
-    private Label battleText;
-    private Button fight;
-    private Button guard;
-    private Button item;
-    private Button pray;
-    
-    private final Player player;;
-    
+    // # of times player must use PRAY in a row for it to work
+    private static final int REQUIRED_PIETY = 3;
+    private int piety;
+
+    // Functions to call on end and update
+    private final Runnable onBattleEnd;
+    private BiConsumer<String, Boolean> onUIUpdate;
+
+    // Combatants for current encounter
+    private final Player player;
     private final Enemy enemy;
-    private Sprite enemySprite;
     
     // 0 = Player's turn, 1 = Enemy's turn
     private int turnOrder;
+
+    // For displaying action results
+    private String actionResult;
     
     // Constructor
-    public BattleEncounter(Player player, Enemy enemy, Stage stage, GameMap map) {
+    public BattleEncounter(Player player, Enemy enemy, Runnable onBattleEnd) {
+        this.onBattleEnd = onBattleEnd;
+
         // For testing and developing purposes
         System.out.println("Starting battle encounter with " + enemy.getName() + "...");
         enemy.printStats();
         
         // Determines who goes first
         this.turnOrder = (player.getSPD() >= enemy.getSPD()) ? 0 : 1;
-        
-        // Action buttons
-        this.fight = new Button("FIGHT");
-        this.guard = new Button("GUARD");
-        this.item = new Button("ITEM");
-        this.pray = new Button("PRAY");
-        
-        // Disables buttons
-        fight.setDisable(true);
-        guard.setDisable(true);
-        item.setDisable(true);
-        pray.setDisable(true);
-        
-        // Sets up hp status and message
+
         this.player = player;
-        this.battleText = new Label("");
-        
-        // Creates a deep copy of enemy sprite
         this.enemy = enemy;
-        this.enemySprite = new Sprite(enemy.getName(), enemy.getSprite());
-        
-        // Creates battle scene and stores main scene
-        this.STAGE = stage;
-        this.MAP_SCENE = STAGE.getScene();
-        this.MAP = map;
-        switchScene();
+        this.piety = 0;
     }
     
     public void start() {
         // Starts battle
         PauseTransition pause = new PauseTransition(Duration.seconds(1.5));
-        pause.setOnFinished(event -> {
-            updateGUI();
+        pause.setOnFinished(_ -> {
             if (turnOrder == 0) {
-                handlePlayerTurn();
+                onUIUpdate.accept("Your turn.", false);
             } else {
+                onUIUpdate.accept("Enemy's turn.", true);
                 handleEnemyTurn();
             } 
         });
         pause.play();
     }
     
-    private void handlePlayerTurn() {
-        // Checks entities' health
-        if (player.getHp() <= 0 || enemy.getHp() <= 0) {
-            end();
-            return;
-        }
-        
-        // Sets onAction events
-        fight.setOnAction(this::handleAction);
-    }
-    
     // Handles battle action
-    private void handleAction(ActionEvent event) {
-        // Gets source of the event
-        Button source = (Button) event.getSource();
-        
+    public void handleAction(String action, Usable item) {
         // Changes turn order
         turnOrder = 1;
         
-        if (source == fight) {
-            // Player takes turn
-            int dmg = player.takeTurn("fight");
-            enemy.takeDmg(enemy.getName(), dmg);
-            
-            // Checks entities' health again
-            if (player.getHp() <= 0 || enemy.getHp() <= 0) {
+        double waitTime;
+        switch (action) {
+            case "fight" -> {
+                // Reset piety
+                if (piety > 0) {
+                    piety = 0;
+                System.out.println("Player's piety has been reset");
+                }
+
+                // Player takes turn
+                player.fight(enemy);
+
+                // Checks entities' health again
+                if (player.getHp() <= 0 || enemy.getHp() <= 0) {
+                    end();
+                    return;
+                }
+
+                // Sets things for transitioning
+                waitTime = 1.5;
+                actionResult = "You attack the "
+                    + enemy.getName() + " with your "
+                    + player.getWeapon().map(Weapon::name).orElse("fists")
+                    + '.';
+            }
+            case "item" -> {
+                int value = player.useItem(item);
+
+                // Sets things for transitioning
+                waitTime = 1.5;
+                actionResult = "You used a " + item.name() + " and restored " + value + " of your health.";
+            }
+            case "guard" -> {
+                player.guard();
+
+                // Sets things for transitioning
+                waitTime = 3;
+                actionResult = "You prepare yourself for incoming damange.";
+            }
+            case "pray" -> {
+                // UI text changes depending on amount of piety
+                piety++;
+                System.out.println("Player's current piety: " + piety);
+
+                // Sets things for transitioning
+                waitTime = 3.5;
+                actionResult = switch (piety) {
+                    case 1 -> "You trace the sign of the cross against your body and silently plea for mercy. But no one answers.";
+                    case 2 -> "You lips quiver as you recite an Ave Maria, hoping to receive some grace. Yet you still stand, mortal and weak.";
+                    case REQUIRED_PIETY -> "Loudly, you say a Pater Noster\u2014your cry for salvation has been answered!";
+                    default -> "";
+                };
+            }
+            default -> throw new RuntimeException();
+        }
+        onUIUpdate.accept(actionResult, true);
+        
+        PauseTransition pause = new PauseTransition(Duration.seconds(waitTime));
+        pause.setOnFinished(_ -> {
+            // Check if the enemy was defeated through prayers
+            if (piety == REQUIRED_PIETY) {
                 end();
                 return;
+            } else {
+                // Switches control to enemy
+                System.out.println("\u001B[36mSwitching to enemy\u001B[0m");
+                onUIUpdate.accept("Enemy's turn.", true);
+                handleEnemyTurn();
             }
-        }
-        
-        // Disables buttons
-        fight.setDisable(true);
-        guard.setDisable(true);
-        item.setDisable(true);
-        pray.setDisable(true);
-        
-        PauseTransition pause = new PauseTransition(Duration.seconds(1.5));
-        pause.setOnFinished(e -> {
-            // Switches control to enemy
-            System.out.println("\u001B[36mSwitching to enemy\u001B[0m");
-            updateGUI();
-            handleEnemyTurn();
         });
         pause.play();
     }
@@ -163,9 +150,18 @@ public class BattleEncounter {
             return;
         }
         
-        // Enemy takes turn
-        int dmg = enemy.takeTurn();
-        player.takeDmg("Player", dmg);
+        // Enemy takes turn (can either fight or guard)
+        String enemyTurn = (enemy.getHp() < enemy.getMaxHp() / 2)
+            ? (((int) (Math.random() * 10 + 1)) < 5 ? "guard" : "fight")
+            : "fight";
+        if (enemyTurn.equals("fight")) {
+            enemy.fight(player);
+            actionResult = "The " + enemy.getName() + " lunges at you with their " + enemy.getWeapon().name() + '.';
+        } else {
+            enemy.guard();
+            actionResult = "The " + enemy.getName() + " steels itself and waits for your attack.";
+        }
+        onUIUpdate.accept(actionResult, true);
         
         // Checks entities' health again
         if (player.getHp() <= 0 || enemy.getHp() <= 0) {
@@ -174,150 +170,61 @@ public class BattleEncounter {
         }
         
         // Adds a pause
-        PauseTransition pause = new PauseTransition(Duration.seconds(1));
-        pause.setOnFinished(event -> {
+        PauseTransition pause = new PauseTransition(Duration.seconds(1.5));
+        pause.setOnFinished(_ -> {
             // Switches control to player
             System.out.println("\u001B[36mSwitching to player\u001B[0m");
             turnOrder = 0;
-            updateGUI();
-            handlePlayerTurn();
+            onUIUpdate.accept("Your turn.", false);
         });
         pause.play();
-    }
-    
-    // Simply for updating battle text and health
-    private void updateGUI() {
-        if (turnOrder == 0) {
-            // Re-enables buttons
-            fight.setDisable(false);
-            guard.setDisable(false);
-            item.setDisable(false);
-            pray.setDisable(false);
-            
-            // battleText.setText("Your turn.");
-            battleText.setText("Your turn.");
-            player.status().update();
-        } else {
-            battleText.setText("Enemy's turn.");
-        }
     }
     
     // Ends battle (regardless of who lost)
     private void end() {
         // Checks who died
-        if (enemy.getHp() == 0) {
+        if (enemy.getHp() == 0 || piety == REQUIRED_PIETY) {
+            // Visual for the player (changes depending on how the player defeated the enemy)
+            boolean hasItem = player.getInventory().contains(enemy.getItemDrop());
+            String enemyItemDrop = enemy.getItemDrop().name();
+            String enemyDefeatText;
+            if (piety == 3) {
+                enemyDefeatText = "The " + enemy.getName()
+                    + " flees into the darkness. Dropping to the ground, you spot a " + enemyItemDrop
+                    + ". " + (hasItem ? "However you already possess one." : "You pick it up.");
+            } else {
+                enemyDefeatText = "You have killed the "
+                    + enemy.getName() + ". Within its corpse holds a " + enemyItemDrop + ". "
+                    + (hasItem ? "However you already possess one." : "You pull it out of fresh blood.");
+            }
+            onUIUpdate.accept(enemyDefeatText, false);
+
+            // Prints to console and updates enemy
             System.out.println("Player has defeated " + enemy.getName());
             enemy.kill();
+            System.out.println(enemy.getName() + " dropped: " + enemy.getItemDrop());
+            player.take(enemy.getItemDrop());
             
             // Resets player's and removes enemy from map
             player.resetHp();
-            player.status().update();
-            MAP.removeEnemy(enemy);
             
             // Switches back to map
             System.out.println("Switching back to map");
-            STAGE.setScene(MAP_SCENE);
-            System.out.println("\u001B[36mSuccessfully switched to map\u001B[0m");
         } else {
-            // Creates death screen
-            ImageView playerSprite = new Sprite("player", player.getSprite()).get();
-            Text deathText = new Text("You have succumbed to death.");
-            deathText.setId("death-text");
-            
-            StackPane deathScreen = new StackPane(playerSprite, deathText);
-            deathScreen.setId("death-screen");
-            
-            // Creates dedicated scene to end game on
-            Scene scene = new Scene(
-                deathScreen, 
-                MAP.getSceneWidth(), 
-                MAP.getSceneHeight(), 
-                Color.BLACK);
-            scene.getStylesheets().add(Project.CSS_PATH);
-            STAGE.setScene(scene);
-            
-            // Plays game over animation
-            gameOver(playerSprite, deathText);
+            // Visual for the player
+            onUIUpdate.accept("...", false);
         }
+
+        // Waits a bit
+        double waitTime = enemy.wasKilled() ? 3 : 2;
+        PauseTransition pause = new PauseTransition(Duration.seconds(waitTime));
+        pause.setOnFinished(_ -> onBattleEnd.run());
+        pause.play();
     }
-    
-    private void gameOver(ImageView sprite, Text text) {
-        // Slowly grays the player's sprite
-        ColorAdjust grayscale = new ColorAdjust();
-        grayscale.setSaturation(0);
-        sprite.setEffect(grayscale);
-        
-        // Creates timeline
-        KeyValue grayValue = new KeyValue(grayscale.saturationProperty(), -1.0);
-        KeyFrame grayFrame = new KeyFrame(Duration.seconds(4), grayValue);
-        Timeline grayTimeline = new Timeline(grayFrame);
-        
-        // Makes the text red and opaque
-        FadeTransition fadeText = new FadeTransition(Duration.seconds(5), text);
-        fadeText.setFromValue(0);
-        fadeText.setToValue(1);
-        fadeText.setInterpolator(Interpolator.LINEAR);
-        
-        // Creates a sequence to play
-        SequentialTransition sequence = new SequentialTransition(
-            new PauseTransition(Duration.seconds(1)),
-            grayTimeline,
-            new PauseTransition(Duration.seconds(1)),
-            fadeText
-        );
-        
-        sequence.play();
-    }
-    
-    // Creates battle scene and switches to it
-    private void switchScene() {
-        // Creates battle layout
-        System.out.println("Switching to battle scene");
-        BorderPane root = new BorderPane();
-        root.setMouseTransparent(true);
-        
-        StackPane center = new StackPane(enemySprite.get(), battleText);
-        center.setAlignment(enemySprite.get(), Pos.CENTER);
-        center.setAlignment(battleText, Pos.BOTTOM_CENTER);
-        root.setCenter(center);
-        
-        battleText.setId("battle-text");
-        center.setId("center");
-        root.setId("battle-pane");
-        
-        // Creates battle options
-        HBox actionMenu = new HBox(20);
-        actionMenu.getChildren().addAll(fight, guard, item, pray);
-        actionMenu.setAlignment(Pos.CENTER);
-        
-        // Creates Battle GUI
-        VBox battleGUI = new VBox(15);
-        battleGUI.getChildren().addAll(player.status().get(), actionMenu);
-        root.setBottom(battleGUI);
-        
-        // Creates battle scene
-        Scene scene = new Scene(
-            root, 
-            MAP.getSceneWidth(), 
-            MAP.getSceneHeight(), 
-            Color.BLACK);
-        scene.setCursor(Cursor.NONE);
-        scene.getStylesheets().add(Project.CSS_PATH);
-        STAGE.setScene(scene);
-        
-        // Adjusts margins
-        center.setMargin(enemySprite.get(), new Insets(0, 0, (MAP.getTileSize() * 3), 0));
-        battleGUI.setMargin(player.status().get(), new Insets(MAP.getTileSize() / 2, 0, 0, 50));
-        
-        // Goes through the action buttons
-        for (Node node : actionMenu.getChildren()) {
-            if (node instanceof Button) {
-                // Adds their css and margins
-                Button button = (Button) node;
-                button.getStyleClass().add("action-button");
-                actionMenu.setMargin(button, new Insets(0, 0, MAP.getTileSize(), 0));
-            }
-        }
-        System.out.println("\u001B[92mSuccessfully switched to battle scene\u001B[0m");
-    }
+
+    public void setOnUIUpdate(BiConsumer<String, Boolean> onUIUpdate) { this.onUIUpdate = onUIUpdate; }
+
+    // Getters
+    public Player getPlayer() { return player; }
+    public Enemy getEnemy() { return enemy; }
 }

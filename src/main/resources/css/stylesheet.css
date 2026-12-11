@@ -1,0 +1,145 @@
+/* Eagle Lake */
+@font-face {
+    src: url("../fonts/EagleLake-Regular.ttf");
+}
+
+/* Equivalent of the body in HTML */
+.root {
+    -fx-background: black;
+    -fx-font-family: "Eagle Lake";
+    -fx-font-size: 20px;
+}
+
+.label {
+    -fx-text-fill: white;
+}
+
+.button {
+    -fx-text-alignment: center;
+    -fx-text-fill: white;
+    -fx-background-color: transparent;
+    -fx-border-width: 2px;
+    -fx-border-color: white;
+}
+
+.button:focused {
+    -fx-border-color: red;
+    -fx-text-fill: red;
+}
+
+.popup-info-column {
+    -fx-background-color: black;
+    -fx-padding: 15px;
+    -fx-font-size: 15px;
+    -fx-border-width: 2px;
+    -fx-border-color: white;
+}
+
+.item-menu-option {
+    -fx-font-size: 15px;
+    -fx-border-width: 0px;
+}
+
+.hp-display {
+    -fx-pref-height: 22px;
+    -fx-min-height: 22px;
+    -fx-max-height: 22px;
+    -fx-font-size: 10.5px;
+}
+
+.action-button {
+    -fx-pref-width: 120px;
+    -fx-pref-height: 47px;
+}
+
+#chest-popup {
+    -fx-spacing: 25px;
+    -fx-alignment: center;
+}
+
+#chest-popup .button {
+    -fx-font-size: 10px;
+    -fx-border-color: gray;
+}
+
+#chest-popup .button:focused {
+    -fx-border-color: red;
+}
+
+#chest-popup-options {
+    -fx-hgap: 7.5px;
+    -fx-alignment: center;
+    -fx-pref-columns: 2;
+}
+
+#equippedText {
+    -fx-font-size: 10px;
+    -fx-alignment: center;
+}
+
+#battle-pane {
+    -fx-background-color: black;
+    -fx-border-width: 4px;
+    -fx-border-color: white;
+}
+
+#center {
+    -fx-background-color: transparent;
+}
+
+#battle-text, #item-menu {
+    -fx-wrap-text: true;
+    -fx-pref-width: 540px;
+    -fx-pref-height: 100px;
+    -fx-alignment: top-left;
+    -fx-padding: 15px;
+    -fx-font-size: 15px;
+    -fx-border-width: 2px;
+    -fx-border-color: white;
+}
+
+#battle-gui {
+    -fx-spacing: 15px;
+}
+
+#hp-box {
+    -fx-spacing: 5px;
+}
+
+#hp-bar-name {
+    -fx-font-size: 14.5px;
+}
+
+#health-bar {
+    -fx-alignment: center-left;
+}
+
+#max-hp {
+    -fx-fill: gray;
+}
+
+#current-hp {
+    -fx-fill: green;
+}
+
+#action-menu {
+    -fx-spacing: 20px;
+    -fx-alignment: center;
+}
+
+#death-screen {
+    -fx-background-color: black;
+    -fx-alignment: center;
+}
+
+#death-text {
+    -fx-opacity: 0;
+    -fx-fill: red;
+}
+
+#game-over-options {
+    -fx-opacity: 0;
+    -fx-hgap: 15px;
+    -fx-alignment: center;
+    -fx-pref-columns: 2;
+}

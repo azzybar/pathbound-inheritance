@@ -2,17 +2,16 @@
 // SPDX-License-Identifier: Apache-2.0
 
 package dev.azzybar.pathbound.internal;
-import dev.azzybar.pathbound.Project;
 
-import javafx.scene.layout.Pane;
+import dev.azzybar.pathbound.Config;
+
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import java.util.Map;
+import javafx.scene.layout.Pane;
 public class Sprite {
     // Tile size and sprite
-    private final int TILE_SIZE;
-    private ImageView sprite;
-    private Pane container;
+    private final ImageView sprite;
+    private final Pane container;
     
     // Position (grid and visual)
     private int x;
@@ -21,32 +20,23 @@ public class Sprite {
     private double pixelY;
     
     // Constructor
-    public Sprite(int tileSize, Image img, int x, int y) {
-        this.TILE_SIZE = tileSize;
-        
+    public Sprite(Image image, int x, int y) {
         // Creates entity sprite
-        this.sprite = new ImageView(img);
+        this.sprite = Images.createSprite(image);
         this.container = new Pane(sprite);
         
         // Sets default position (centers player sprite)
         this.x = x;
         this.y = y;
         updatePosition(x, y);
-        sprite.setTranslateX(pixelX);
-        sprite.setTranslateY(pixelY);
+        this.container.setTranslateX(pixelX);
+        this.container.setTranslateY(pixelY);
     }
     
     // Copy constructor (deep copy, for battles)
-    public Sprite(String name, Sprite that) {
-        this.TILE_SIZE = that.TILE_SIZE;
-        
+    public Sprite(Sprite that) {
         // Copies the sprite itself and the container
-        String path = Project.APP_DIR.resolve("sprites",
-                                              (name.equals("player") ? "player" : "enemies"),
-                                              (name + ".png"))
-                                     .toUri()
-                                     .toString();
-        this.sprite = new ImageView(new Image(path, 150, 150, true, true));
+        this.sprite = Images.createSprite(that.getImage());
         this.container = new Pane(sprite);
         
         // Sets to 0 (not map-dependent)
@@ -58,12 +48,13 @@ public class Sprite {
     
     // Updates visual position
     public void updatePosition(int x, int y) {
-        this.pixelX = x * TILE_SIZE;
-        this.pixelY = y * TILE_SIZE;
+        this.pixelX = x * Config.TILE_SIZE;
+        this.pixelY = y * Config.TILE_SIZE;
     }
     
     // Getters
-    public ImageView get() { return sprite; }
+    public ImageView getView() { return sprite; }
+    public Image getImage() { return sprite.getImage(); }
     public Pane getContainer() { return container; }
     public int getX() { return x; }
     public int getY() { return y; }

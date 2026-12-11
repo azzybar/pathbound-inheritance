@@ -3,58 +3,62 @@
 
 package dev.azzybar.pathbound.internal;
 
-import javafx.scene.image.Image;
+import dev.azzybar.pathbound.item.Usable;
+import dev.azzybar.pathbound.item.Weapon;
+
 import javafx.scene.effect.ColorAdjust;
+import javafx.scene.image.Image;
 public class Enemy extends Entity {
-    // Holds name (type), weapon, and defeat status
-    private final String name;
+    // Holds name (type), weapon, drop item, and defeat status
     private Weapon weapon;
+    private Usable itemDrop;
     private boolean wasKilled;
     
     // Constructor
-    public Enemy(int tileSize, Image img, int x, int y, String name) {
-        super(tileSize, img, x, y);
-        this.name = name;
+    public Enemy(String name, Image image, Weapon weapon, Usable itemDrop, int x, int y) {
+        super(name, image, x, y);
+        this.weapon = weapon;
+        this.itemDrop = itemDrop;
         
         // Randomizes stats (with upper and lower limits)
         double DEF = Math.max(Math.random() * 0.55, 0.1);
-        double SPD = Math.max(Math.random() * 0.85, 0.2);
-        double EVA = Math.max(Math.random() * 0.35, 0.1);
+        double SPD = Math.max(Math.random() * 0.75, 0.2);
+        double EVA = Math.max(Math.random() * 0.25, 0.1);
         
         // Overrides default stats
         setDEF(DEF);
         setSPD(SPD);
         setEVA(EVA);
-        
-        this.weapon = Weapon.randomWeapon();
+
         this.wasKilled = false;
     }
     
     // For battle encounters
-    public int takeTurn() {
-        // Damage is a number from 1 to DMG
-        int maxDMG = weapon.getDMG();
-        int dmg = (int) (Math.random() * maxDMG) + 1;
-        return dmg;
+    @Override
+    public void fight(Entity target) {
+        int dmg = (int) (Math.random() * weapon.dmg()) + 1;
+        System.out.println(getName() + " attacks the player with a " + weapon.name());
+        target.takeDmg(dmg);
     }
     
     // Grays image and sets wasKilled to true
     public void kill() {
         ColorAdjust grayscale = new ColorAdjust();
         grayscale.setSaturation(-1.0);
-        getSprite().get().setEffect(grayscale);
+        getSprite().getView().setEffect(grayscale);
         wasKilled = true;
     }
     
     // To the console during battles
     public void printStats() {
-        System.out.printf("Weapon: %s (1d%d)\n", weapon.getName(), weapon.getDMG());
+        System.out.println("Weapon: " + weapon);
         System.out.printf("DEF: %.1f%%\n", (getDEF() * 100));
         System.out.printf("SPD: %.1f%%\n", (getSPD() * 100));
         System.out.printf("EVA: %.1f%%\n", (getEVA() * 100));
     }
     
     // Getters
-    public String getName() { return name; }
+    public Weapon getWeapon() { return weapon; }
+    public Usable getItemDrop() { return itemDrop; }
     public boolean wasKilled() { return wasKilled; }
 }

@@ -1,0 +1,15 @@
+sprites/bandit.png
+sprites/goblin.png
+sprites/knight.png
+sprites/ogre.png
+sprites/shade.png
+sprites/skeleton.png
+tiles/building.png
+tiles/grass.png
+tiles/path-corner.png
+tiles/path-end.png
+tiles/path-fourway.png
+tiles/path.png
+tiles/path-threeway.png
+tiles/rocks.png
+tiles/tree.png

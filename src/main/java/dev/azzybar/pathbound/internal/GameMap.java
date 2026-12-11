@@ -2,40 +2,44 @@
 // SPDX-License-Identifier: Apache-2.0
 
 package dev.azzybar.pathbound.internal;
-import dev.azzybar.pathbound.Project;
 
-import javafx.scene.layout.GridPane;
-import javafx.scene.shape.Rectangle;
-import javafx.scene.paint.Color;
+import dev.azzybar.pathbound.item.Armor;
+import dev.azzybar.pathbound.item.Item;
+import dev.azzybar.pathbound.item.ItemRegistry;
+import dev.azzybar.pathbound.item.Slot;
+import dev.azzybar.pathbound.item.Usable;
+import dev.azzybar.pathbound.item.Weapon;
+import dev.azzybar.pathbound.Assets;
+import dev.azzybar.pathbound.Config;
+
+// Creating the map tiles and spprites
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.layout.GridPane;
 
-// Used for setting up the map
-import java.io.BufferedReader;
+// For map images and setting up lists
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.stream.Stream;
-import java.util.stream.Collectors;
-
-// For holding map images
-import java.util.Map;
-import java.util.List;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 public class GameMap {
-    // Information regarding map and screen size
-    private final int TILE_SIZE;
-    private final int MAP_WIDTH;
-    private final int MAP_HEIGHT;
-    private GridPane MAP;
-    private int[][] mapData;
+    // Manifest file for sprites and data regarding map tiles
+    private static final String MANIFEST_PATH = Config.IMAGES_DIR + "manifest.txt";
+    private static final String MAP_DATA_PATH = Config.DATA_DIR + "map-tiles.txt";
+
+    // Information regarding map and tile data
+    private final GridPane map;
+    private final int[][] mapData;
     
     // Map tiles and entity sprites
-    private Map<String,Image> mapTiles;
-    private Map<String,Image> sprites;
-    private List<Chest> chests;
-    private List<Enemy> enemies;
+    private final Map<String,Image> mapTiles;
+    private final Map<String,Image> sprites;
+    private final List<Chest> chests;
+    private final List<Enemy> enemies;
     
     /*
     MAP TILES:
@@ -51,28 +55,28 @@ public class GameMap {
     - building = 4
     */
     
-    public GameMap(List<Chest> chests, List<Enemy> enemies) {
-        // 640x480
-        this.TILE_SIZE = 32;
-        this.MAP_WIDTH = 20;
-        this.MAP_HEIGHT = 15;
-        
+    public GameMap() throws IOException {
+        // Map data
+        this.map = new GridPane();
+        this.mapData = new int[Config.HEIGHT][Config.WIDTH];
+
+        // Images for tiles and sprites
+        this.mapTiles = new HashMap<String,Image>();
+        this.sprites = new HashMap<String,Image>();
+
         // Interactables
-        this.chests = chests;
-        this.enemies = enemies;
+        this.chests = new ArrayList<Chest>();
+        this.enemies = new ArrayList<Enemy>();
         
         // Setup methods
-        loadImages("map");
-        loadImages("sprites");
+        loadImages();
         createMap();
     }
     
     // Removes an enemy after they die
-    public void removeEnemy(Enemy enemy) {
-        enemies.remove(enemy);
-    }
+    public void removeEnemy(Enemy enemy) { enemies.remove(enemy); }
     
-    private void createMap() {
+    private void createMap() throws IOException {
         /**
          * Javafx is structured [col][row] (x and y are switched)
          * You need to switch them in order for a 2D array's output
@@ -87,73 +91,61 @@ public class GameMap {
          * So [0][1] would return 1; however, that would
          * translate to x = 0, y = 1, which is 0 in the array
          */
-        mapData = new int[MAP_HEIGHT][MAP_WIDTH];
-        Path mapPath = Project.APP_DIR.resolve("maps", "map-tiles.txt");
-        System.out.println("Retrieving map data from: \u001B[36m" + mapPath + "\u001B[0m");
+        System.out.println("Retrieving map data from: \u001B[36m" + MAP_DATA_PATH + "\u001B[0m");
+        List<String> lines = Assets.readLines(MAP_DATA_PATH);
         
         // Assigns each tile's image value, reader auto-closes
-        try (BufferedReader br = Files.newBufferedReader(mapPath)) {
-            String line;
-            for (int row = 0; row < MAP_HEIGHT; row++) {
-                // Checks that there is a line to read
-                if ((line = br.readLine()) != null) {
-                    // Creates a String array of the data
-                    int index = 0;
-                    String[] data = line.split(" ");
-                    
-                    // Goes through each number and adds it
-                    for (int col = 0; col < MAP_WIDTH; col++) {
-                        mapData[row][col] = Integer.parseInt(data[index]);
-                        
-                        // Checks and updates chest count
-                        if (mapData[row][col] == 2) {
-                            Chest.updateCount();
-                        }
-                        
-                        index++;
-                    }
-                }
+        int numOfChests = 0;
+        for (int row = 0; row < Config.HEIGHT; row++) {
+            // Creates a String array of the data
+            String[] data = lines.get(row).split(" ");
+
+            // Goes through each number and adds it
+            for (int col = 0; col < Config.WIDTH; col++) {
+                mapData[row][col] = Integer.parseInt(data[col]);
+
+                // Checks and keeps track of chests
+                if (mapData[row][col] == 2) { numOfChests++; }
             }
-        } catch (IOException e) {
-            e.printStackTrace();
         }
         System.out.println("\u001B[92mSuccessfully retrieved map data\u001B[0m");
+
+        // Creates a copy of all the weapons from the registry
+        List<Weapon> weaponPool = new ArrayList<Weapon>(ItemRegistry.getAllOfType(Weapon.class));
+
+        // Randomize the chest loot
+        List<Item> chestItems = randomizeChestItems(numOfChests);
         
         // Sets visual map based on mapData
         System.out.println("Initializing new game map");
-        MAP = new GridPane();
-        for (int row = 0; row < MAP_WIDTH; row++) {
-            for (int col = 0; col < MAP_HEIGHT; col++) {
-                ImageView tile = null;
+        for (int row = 0; row < Config.WIDTH; row++) {
+            for (int col = 0; col < Config.HEIGHT; col++) {
+                ImageView tile = Images.createTile();
                 
                 // Path for ending or starting
-                if ((col == 0 && row == 18) || 
-                    (col == 14 && row == 1)) {
-                    tile = new ImageView(mapTiles.get("path"));
+                if ((col == 0 && row == 18) || (col == 14 && row == 1)) {
+                    tile.setImage(mapTiles.get("path"));
                     tile.getStyleClass().add("image-view");
                     tile.setFocusTraversable(false);
-                    MAP.add(tile, row, col);
+                    map.add(tile, row, col);
                     continue;
                 }
                 
                 // Switches image based on the stored value
                 switch (mapData[col][row]) {
-                    case 1:
-                        addEnemy(col, row);
-                    case 0:
-                        tile = determinePath(col, row);
-                        break;
-                    case 2:
-                        // Creates a chest object
-                        Chest chest = new Chest(TILE_SIZE, mapTiles.get("chest"), row, col);
+                    case 1 -> addEnemy(col, row, weaponPool);
+                    case 0 -> tile = determinePath(col, row);
+                    case 2 -> {
+                        // Randomly selects an item to populate chest with
+                        Item item = chestItems.remove((int) (Math.random() * chestItems.size()));
+                        Chest chest = new Chest(item, row, col);
                         chests.add(chest);
-                        Rectangle spot = new Rectangle(TILE_SIZE, TILE_SIZE, Color.BLACK);
-                        MAP.add(spot, row, col);
-                        break;
-                    case 3:
+                        map.add(chest.getContainer(), row, col);
+                    }
+                    case 3 -> {
                         // Randomly picks grass or rock tile
                         int t = (int) (Math.random() * 10);
-                        tile = new ImageView((t < 2) ? mapTiles.get("rocks") 
+                        tile.setImage((t < 2) ? mapTiles.get("rocks")
                             : (t < 5) ? mapTiles.get("grass")
                             : mapTiles.get("tree"));
                         
@@ -162,23 +154,65 @@ public class GameMap {
                             int r = (int) (Math.random() * 4);
                             tile.setRotate(r * 90);
                         }
-                        break;
-                    case 4:
-                        tile = new ImageView(mapTiles.get("building"));
-                        break;
-                    default:
-                        break;
+                    }
+                    case 4 -> tile.setImage(mapTiles.get("building"));
+                    default -> {}
                 }
                 
                 // Adds tile to map
-                if (tile != null) {
+                if (tile.getImage() != null && !tile.getImage().isError()) {
                     tile.getStyleClass().add("image-view");
                     tile.setFocusTraversable(false);
-                    MAP.add(tile, row, col);
+                    map.add(tile, row, col);
                 }
             }
         }
         System.out.println("\u001B[92mSuccessfully created game map\u001B[0m");
+    }
+
+    // Return and ensure fair distribution of chest items
+    private List<Item> randomizeChestItems(int numOfChests) {
+        List<Item> itemPool = new ArrayList<Item>(ItemRegistry.getAllEquippable());
+        Collections.shuffle(itemPool);
+
+        // Half chests contain armor, other weapons
+        List<Item> chestItems = new ArrayList<Item>();
+        int targetArmor = Math.max(4, Math.ceilDiv(numOfChests, 2));
+
+        // Guarantee at least a piece for each armor slot
+        for (Slot slot : Slot.armorSlots()) {
+            itemPool.stream()
+                    .filter(i -> i instanceof Armor a && a.slot() == slot)
+                    .findFirst()
+                    .ifPresent(p -> {
+                        itemPool.remove(p);
+                        chestItems.add(p);
+                    });
+        }
+        int armorCount = chestItems.size();
+        int weaponCount = 0;
+
+        // Balance out the remaining items
+        while (chestItems.size() != numOfChests) {
+            // Restock items if empty
+            if (itemPool.isEmpty()) {
+                itemPool.addAll(ItemRegistry.getAllEquippable());
+                Collections.shuffle(itemPool);
+            }
+            Item item = itemPool.remove(0);
+
+            if (item instanceof Armor && armorCount < targetArmor) {
+                chestItems.add(item);
+                armorCount++;
+            } else if (item instanceof Weapon && weaponCount < numOfChests - armorCount) {
+                chestItems.add(item);
+                weaponCount++;
+            }
+        }
+
+        // Shuffle items then return chests items
+        Collections.shuffle(chestItems);
+        return chestItems;
     }
     
     // Determines which path image to use
@@ -197,13 +231,13 @@ public class GameMap {
             walkable.replace("north", true);
         }
         
-        if (row + 1 < MAP_WIDTH 
+        if (row + 1 < Config.WIDTH
             && (mapData[col][row + 1] == 0 
             || mapData[col][row + 1] == 1)) {
             walkable.replace("east", true);
         }
         
-        if (col + 1 < MAP_HEIGHT 
+        if (col + 1 < Config.HEIGHT
             && (mapData[col + 1][row] == 0 
             || mapData[col + 1][row] == 1)) {
             walkable.replace("south", true);
@@ -216,36 +250,26 @@ public class GameMap {
         }
         
         // Counts how many directions are walkable (should be at least 1)
-        int openPaths = 0;
-        for (boolean value : walkable.values()) {
-            if (value) {
-                openPaths++;
-            }
-        }
+        int openPaths = (int) walkable.values()
+                                     .stream()
+                                     .filter(Boolean::booleanValue)
+                                     .count();
         
         // Narrows path options
         int r = 0;
-        ImageView tile = null;
+        ImageView tile = Images.createTile();
         switch (openPaths) {
             case 1:
                 // End paths (for enemies)
-                tile = new ImageView(mapTiles.get("path-end"));
+                tile.setImage(mapTiles.get("path-end"));
                 for (Map.Entry<String,Boolean> entry : walkable.entrySet()) {
                     // Finds the beginning
                     if (entry.getValue()) {
                         switch (entry.getKey()) {
-                            case "north":
-                                r = 2;
-                                break;
-                            case "east":
-                                r = 3;
-                                break;
-                            case "west":
-                                r = 1;
-                                break;
-                            default:
-                                r = 0;
-                                break;
+                            case "north" -> r = 2;
+                            case "east" -> r = 3;
+                            case "west" -> r = 1;
+                            default -> r = 0;
                         }
                     }
                 }
@@ -253,7 +277,7 @@ public class GameMap {
             case 2:
                 // Checks whether straight or corner
                 if (isCorner(walkable)) {
-                    tile = new ImageView(mapTiles.get("path-corner"));
+                    tile.setImage(mapTiles.get("path-corner"));
                     
                     // Determines how far to rotate
                     boolean rOne = walkable.get("south") && walkable.get("west");
@@ -264,7 +288,7 @@ public class GameMap {
                         rTwo ? 2 :
                         rThree ? 3 : 0;
                 } else {
-                    tile = new ImageView(mapTiles.get("path"));
+                    tile.setImage(mapTiles.get("path"));
                     
                     // Checks if it's horizontal
                     boolean isHoriz = walkable.get("east") && walkable.get("west");
@@ -272,7 +296,7 @@ public class GameMap {
                 }
                 break;
             case 3:
-                tile = new ImageView(mapTiles.get("path-threeway"));
+                tile.setImage(mapTiles.get("path-threeway"));
                 
                 // Finds which direction to rotate
                 boolean rOne = walkable.get("south") 
@@ -291,17 +315,14 @@ public class GameMap {
                 break;
             case 4:
                 // Fourway is direction-independent
-                tile = new ImageView(mapTiles.get("path-fourway"));
+                tile.setImage(mapTiles.get("path-fourway"));
                 break;
             default:
                 break;
         }
         
         // Rotates and returns image
-        if (tile != null) {
-            tile.setRotate(r * 90);
-        }
-        
+        if (tile.getImage() != null && !tile.getImage().isError()) { tile.setRotate(r * 90); }
         return tile;
     }
     
@@ -316,7 +337,7 @@ public class GameMap {
     }
     
     // Adds an enemy to the map
-    private void addEnemy(int x, int y) {
+    private void addEnemy(int x, int y, List<Weapon> weaponPool) {
         // Possible enemies
         String[] types = {
             "bandit",
@@ -327,69 +348,60 @@ public class GameMap {
             "skeleton"
         };
         int t = (int) (Math.random() * types.length);
+
+        // Selects a random weapon and item drop
+        if (weaponPool.isEmpty()) {
+            weaponPool.addAll(ItemRegistry.getAllOfType(Weapon.class));
+            Collections.shuffle(weaponPool);
+        }
+        Weapon weapon = weaponPool.remove((int) (Math.random() * weaponPool.size()));
+        Usable itemDrop = Objects.requireNonNull(switch (types[t]) {
+            case "bandit", "skeleton" -> ItemRegistry.get("bandage", Usable.class);
+            case "goblin", "ogre" -> ItemRegistry.get("salve", Usable.class);
+            case "knight", "shade" -> ItemRegistry.get("tonic", Usable.class);
+            default -> null;
+        });
         
         // Creates a randomized enemy
-        Enemy enemy = new Enemy(TILE_SIZE, sprites.get(types[t]), y, x, types[t]);
+        Enemy enemy = new Enemy(types[t], sprites.get(types[t]), weapon, itemDrop, y, x);
         enemies.add(enemy);
     }
     
     // Loads map tiles and entity sprites
-    private void loadImages(String type) {
-        Path dir = null;
-        if (type.equals("map")) {
-            // Loads all map tiles
-            mapTiles = new HashMap<String,Image>();
-            dir = Project.APP_DIR.resolve("maps", "images");
-        } else {
-            // Loads all enemy sprites
-            sprites = new HashMap<String,Image>();
-            dir = Project.APP_DIR.resolve("sprites", "enemies");
-        }
-        System.out.printf("Loading %s from: \u001B[36m%s\u001B[0m\n", 
-            (type.equals("map") ? "map tiles" : "sprites"),
-            dir);
-            
-        // Creates a stream
-        try (Stream<Path> stream = Files.walk(dir)) {
-            List<Path> files = stream
-                .filter(p -> !Files.isDirectory(p))
-                .filter(p -> p.getFileName().toString().toLowerCase().endsWith("png"))
-                .collect(Collectors.toList());
-            files.forEach(p -> processImage(p, (type.equals("map") ? "map" : "sprite")));
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-        System.out.printf("\u001B[92mSuccessfully loaded %s\u001B[0m\n", (type.equals("map") ? "map tiles" : "sprites"));
+    private void loadImages() throws IOException {
+        System.out.printf("Loading images from: \u001B[36m" + MANIFEST_PATH + "\u001B[0m\n");
+        Assets.readLines(MANIFEST_PATH).forEach(f -> {
+            try {
+                processImage(f);
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        System.out.printf("\u001B[92mSuccessfully loaded images\u001B[0m\n");
     }
     
     // For processing and sorting images
-    private void processImage(Path path, String type) {
+    private void processImage(String path) throws IOException {
         // Cuts name to just a descriptor
-        String name = path.getFileName().toString();
-        name = name.substring(0, name.indexOf(".png"));
+        int slash = path.indexOf('/');
+        int dot = path.lastIndexOf('.');
+        String folder = path.substring(0, slash);
+        String name = path.substring(slash + 1, dot);
         
         // Adds to hash map
-        try {
-            if (type.equals("map")) {
-                // Adds to map hash
-                Image image = new Image(Files.newInputStream(path), TILE_SIZE, TILE_SIZE, true, true);
-                mapTiles.put(name, image);
-            } else {
-                // Adds to sprite hash
-                Image image = new Image(Files.newInputStream(path), (TILE_SIZE * 0.875), (TILE_SIZE * 0.875), true, true);
-                sprites.put(name, image);
-            }
-        } catch (IOException e) {
-            e.printStackTrace();
+        Image image = Images.load(Config.IMAGES_DIR + path);
+        if (folder.equals("tiles")) {
+            // Adds to tiles map
+            mapTiles.put(name, image);
+        } else {
+            // Adds to sprite map
+            sprites.put(name, image);
         }
     }
     
     // Getters
-    public int getTileSize() { return TILE_SIZE; }
-    public int getWidth() { return MAP_WIDTH; }
-    public int getHeight() { return MAP_HEIGHT; }
-    public double getSceneWidth() { return TILE_SIZE * MAP_WIDTH; }
-    public double getSceneHeight() { return TILE_SIZE * MAP_HEIGHT; }
-    public GridPane get() { return MAP; }
+    public GridPane getView() { return map; }
     public int[][] getMapData() { return mapData; }
+    public List<Chest> getChests() { return chests; }
+    public List<Enemy> getEnemies() { return enemies; }
 }
